@@ -1,7 +1,7 @@
-# 🎓 AI Study Assistant — Powered by Llama 3.1 (FREE)
+# 🎓 AI Study Assistant — Powered by Llama 3.3 (FREE)
 
 Upload your lecture notes → Get AI-generated Summaries, Flashcards, Quizzes & Q&A
-Powered by **Llama 3.1 70B** via **Groq API** (100% free, no credit card needed)
+Powered by **Llama 3.3 70B** via **Groq API** (100% free, no credit card needed)
 
 ---
 
