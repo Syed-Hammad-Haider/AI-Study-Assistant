@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Quiz — {{ doc.title }}{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="/document/{{ doc.id }}">{{ doc.title }}</a></li>
+    <li class="breadcrumb-item active">Quiz</li>
+  </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold mb-1"><i class="bi bi-question-circle text-warning me-2"></i>Quiz</h2>
+    <p class="text-muted mb-0">
+      {{ doc.title }} ·
+      <span class="badge {% if difficulty=='easy' %}bg-success{% elif difficulty=='medium' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+        {{ difficulty|capitalize }}
+      </span>
+      · {{ questions|length }} Questions
+    </p>
+  </div>
+  <span class="fw-bold text-primary" id="qLabel">Question 1 of {{ questions|length }}</span>
+</div>
+
+<!-- Progress -->
+<div class="progress mb-4" style="height:7px;">
+  <div id="progBar" class="progress-bar bg-warning"
+       style="width:{{ (1/questions|length*100)|round }}%; transition:width .3s;"></div>
+</div>
+
+<!-- Questions -->
+{% for q in questions %}
+<div class="question-card d-none" id="qc_{{ loop.index0 }}" data-qid="{{ q.id }}">
+  <div class="card mb-3">
+    <div class="card-header">
+      <span class="badge bg-warning text-dark me-2">Q{{ loop.index }}</span>{{ q.question_text }}
+    </div>
+    <div class="card-body">
+      {% for opt in q.get_options() %}
+      <button class="opt-btn" onclick="pick({{ loop.index0 }}, {{ loop.index0 }}, this)"
+              data-opt="{{ loop.index0 }}">
+        <span class="badge bg-secondary me-2">{{ ['A','B','C','D'][loop.index0] }}</span>{{ opt }}
+      </button>
+      {% endfor %}
+      <div class="explanation-box alert alert-info d-none mt-3 mb-0 py-2 small"
+           id="exp_{{ loop.index0 }}">
+        <i class="bi bi-info-circle me-1"></i><strong>Explanation:</strong> {{ q.explanation }}
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Nav buttons -->
+<div class="d-flex justify-content-between" id="navBtns">
+  <button id="prevBtn" onclick="prevQ()" class="btn btn-outline-secondary" disabled>
+    <i class="bi bi-chevron-left me-1"></i>Previous
+  </button>
+  <button id="nextBtn" onclick="nextQ()" class="btn btn-primary" disabled>
+    Next <i class="bi bi-chevron-right ms-1"></i>
+  </button>
+  <button id="submitBtn" onclick="submitQuiz()" class="btn btn-success d-none">
+    <i class="bi bi-check-circle me-1"></i>Submit Quiz
+  </button>
+</div>
+
+<!-- Results -->
+<div id="results" class="d-none mt-4">
+  <div class="card text-center">
+    <div class="card-body py-5">
+      <div class="display-1 mb-2" id="emoji">🎉</div>
+      <h2 class="fw-bold" id="scoreText"></h2>
+      <p class="text-muted" id="scoreDetail"></p>
+      <div class="progress mx-auto mb-4" style="height:18px;max-width:300px;">
+        <div id="scoreBar" class="progress-bar" style="width:0%;transition:width .5s;"></div>
+      </div>
+      <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+        <a href="/document/{{ questions[0].document_id }}" class="btn btn-primary">
+          <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+        </a>
+        <button onclick="location.reload()" class="btn btn-outline-primary">
+          <i class="bi bi-arrow-repeat me-1"></i>New Quiz
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const TOTAL = {{ questions|length }};
+const DOC   = {{ questions[0].document_id if questions else 0 }};
+const CORRECT = { {% for q in questions %}{{ loop.index0 }}:{{ q.correct_index }}{% if not loop.last %},{% endif %}{% endfor %} };
+const QIDS    = [{% for q in questions %}{{ q.id }}{% if not loop.last %},{% endif %}{% endfor %}];
+
+let cur = 0, answers = {}, done = false;
+
+function showQ(i) {
+  cur = i;
+  document.querySelectorAll('.question-card').forEach((c,j)=>c.classList.toggle('d-none',j!==i));
+  document.getElementById('qLabel').textContent = `Question ${i+1} of ${TOTAL}`;
+  document.getElementById('progBar').style.width = ((i+1)/TOTAL*100).toFixed(0)+'%';
+  document.getElementById('prevBtn').disabled = (i===0);
+  const answered = answers[i]!==undefined;
+  if (i===TOTAL-1) {
+    document.getElementById('nextBtn').classList.add('d-none');
+    const allDone = Object.keys(answers).length===TOTAL;
+    document.getElementById('submitBtn').classList.toggle('d-none', !allDone);
+  } else {
+    document.getElementById('nextBtn').classList.remove('d-none');
+    document.getElementById('nextBtn').disabled = !answered;
+    document.getElementById('submitBtn').classList.add('d-none');
+  }
+}
+
+function pick(qIdx, optIdx, btn) {
+  if (done) return;
+  answers[qIdx] = optIdx;
+  btn.closest('.card-body').querySelectorAll('.opt-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  if (qIdx < TOTAL-1) document.getElementById('nextBtn').disabled = false;
+  if (qIdx===TOTAL-1 && Object.keys(answers).length===TOTAL)
+    document.getElementById('submitBtn').classList.remove('d-none');
+}
+
+function nextQ() { if (cur<TOTAL-1) showQ(cur+1); }
+function prevQ() { if (cur>0) showQ(cur-1); }
+
+async function submitQuiz() {
+  if (done) return;
+  done = true;
+  const map = {};
+  QIDS.forEach((id,i)=>map[id]=answers[i]??-1);
+  try {
+    const res  = await fetch(`/quiz/submit/${DOC}`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({answers:map})
+    });
+    const data = await res.json();
+
+    // Show correct/wrong on all cards
+    for (let qi=0;qi<TOTAL;qi++) {
+      const card = document.getElementById(`qc_${qi}`);
+      card.classList.remove('d-none');
+      card.querySelectorAll('.opt-btn').forEach((b,i)=>{
+        if (i===CORRECT[qi]) b.classList.add('ok');
+        else if (i===answers[qi]) b.classList.add('wrong');
+        b.disabled=true;
+      });
+      document.getElementById(`exp_${qi}`).classList.remove('d-none');
+    }
+
+    document.getElementById('navBtns').classList.add('d-none');
+    document.getElementById('results').classList.remove('d-none');
+
+    const sc = data.score;
+    document.getElementById('emoji').textContent = sc>=80?'🎉':sc>=60?'📚':'💪';
+    document.getElementById('scoreText').textContent = `You scored ${sc}%`;
+    document.getElementById('scoreDetail').textContent = `${data.correct} correct out of ${data.total}`;
+
+    const bar = document.getElementById('scoreBar');
+    bar.style.width = sc+'%';
+    bar.className = 'progress-bar '+(sc>=80?'bg-success':sc>=60?'bg-warning':'bg-danger');
+    document.getElementById('results').scrollIntoView({behavior:'smooth'});
+  } catch(e) { alert('Error: '+e.message); done=false; }
+}
+
+showQ(0);
+</script>
+{% endblock %}

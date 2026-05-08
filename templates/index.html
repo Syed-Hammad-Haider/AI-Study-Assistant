@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}AI Study Assistant — Home{% endblock %}
+{% block content %}
+
+<!-- Hero -->
+<div class="text-center py-4 mb-4">
+  <div style="font-size:4rem;">🎓</div>
+  <h1 class="fw-bold display-5 mb-2">AI Study Assistant</h1>
+  <p class="lead text-muted">
+    Upload your notes or textbook · Get <strong>Summaries</strong>, <strong>Flashcards</strong>,
+    <strong>Quizzes</strong> &amp; instant <strong>Q&amp;A</strong>
+  </p>
+  <p class="small text-muted">
+    <i class="bi bi-lightning-charge-fill text-warning me-1"></i>
+    Powered by <strong>Llama 3.1 70B</strong> via Groq (Free API)
+  </p>
+</div>
+
+<div class="row g-4">
+
+  <!-- Upload form -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-upload me-2"></i>Upload Study Material</div>
+      <div class="card-body p-4">
+        <form action="/upload" method="POST" enctype="multipart/form-data" id="uploadForm">
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Document Title</label>
+            <input type="text" name="title" class="form-control"
+                   placeholder="e.g. Chapter 3 — Networking Protocols"/>
+          </div>
+
+          <!-- Tab switch -->
+          <ul class="nav nav-tabs mb-3" id="tabs">
+            <li class="nav-item">
+              <button type="button" class="nav-link active" id="tabFile"
+                      onclick="switchTab('file')">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Upload File
+              </button>
+            </li>
+            <li class="nav-item">
+              <button type="button" class="nav-link" id="tabPaste"
+                      onclick="switchTab('paste')">
+                <i class="bi bi-clipboard me-1"></i>Paste Text
+              </button>
+            </li>
+          </ul>
+
+          <div id="filePanel">
+            <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+              <i class="bi bi-cloud-upload display-5 text-primary"></i>
+              <p class="mt-2 mb-0 fw-semibold">Click to select a PDF or TXT file</p>
+              <p class="text-muted small mb-0">Max 16 MB</p>
+              <p class="text-primary small mt-1" id="fname"></p>
+            </div>
+            <input type="file" id="fileInput" name="file" accept=".pdf,.txt"
+                   class="d-none" onchange="document.getElementById('fname').textContent='📄 '+this.files[0].name"/>
+          </div>
+
+          <div id="pastePanel" class="d-none">
+            <textarea name="pasted_text" class="form-control" rows="7"
+                      placeholder="Paste your lecture notes or textbook text here…"></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 mt-3 py-2" id="submitBtn"
+                  onclick="showSpinner('Processing your document with AI… this may take 15–30 seconds')">
+            <i class="bi bi-stars me-2"></i>Process with AI
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Past documents -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <i class="bi bi-collection me-2"></i>Your Documents
+        <span class="badge bg-primary ms-2">{{ documents|length }}</span>
+      </div>
+      <div class="card-body p-0">
+        {% if documents %}
+          <ul class="list-group list-group-flush">
+            {% for doc in documents %}
+            <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
+              <div>
+                <a href="/document/{{ doc.id }}" class="fw-semibold text-decoration-none text-primary">
+                  {{ doc.title }}
+                </a>
+                <div class="text-muted small mt-1">
+                  <i class="bi bi-calendar3 me-1"></i>{{ doc.created_at.strftime('%b %d, %Y') }}
+                  &nbsp;·&nbsp;<i class="bi bi-file-earmark me-1"></i>{{ doc.filename }}
+                </div>
+              </div>
+              <a href="/document/{{ doc.id }}" class="btn btn-outline-primary btn-sm">
+                Open <i class="bi bi-arrow-right ms-1"></i>
+              </a>
+            </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-inbox display-4"></i>
+            <p class="mt-3">No documents yet.<br>Upload your first set of notes!</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- How it works -->
+<div class="mt-5">
+  <h5 class="fw-bold text-center mb-4">How It Works</h5>
+  <div class="row g-3 text-center">
+    {% for icon, color, step, title, desc in [
+      ('bi-upload','primary','1','Upload','PDF or paste text — processed instantly'),
+      ('bi-cpu','success','2','AI Reads','Llama 3.1 understands your material'),
+      ('bi-card-text','warning','3','Study','Summary, flashcards, quiz, Q&A'),
+      ('bi-graph-up','danger','4','Track','Review your quiz history over time'),
+    ] %}
+    <div class="col-sm-6 col-md-3">
+      <div class="card p-3">
+        <i class="bi {{ icon }} display-5 text-{{ color }}"></i>
+        <span class="badge bg-{{ color }} bg-opacity-10 text-{{ color }} my-2">Step {{ step }}</span>
+        <h6 class="fw-bold">{{ title }}</h6>
+        <p class="text-muted small mb-0">{{ desc }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchTab(tab) {
+  document.getElementById('filePanel').classList.toggle('d-none', tab !== 'file');
+  document.getElementById('pastePanel').classList.toggle('d-none', tab !== 'paste');
+  document.getElementById('tabFile').classList.toggle('active', tab === 'file');
+  document.getElementById('tabPaste').classList.toggle('active', tab === 'paste');
+}
+</script>
+{% endblock %}

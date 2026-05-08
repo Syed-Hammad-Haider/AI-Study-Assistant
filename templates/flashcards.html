@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Flashcards — {{ doc.title }}{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Home</a></li>
+    <li class="breadcrumb-item"><a href="/document/{{ doc.id }}">{{ doc.title }}</a></li>
+    <li class="breadcrumb-item active">Flashcards</li>
+  </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-1"><i class="bi bi-card-text text-success me-2"></i>Flashcards</h2>
+    <p class="text-muted mb-0">{{ doc.title }} · {{ flashcards|length }} cards</p>
+  </div>
+  <div>
+    <button onclick="shuffle()" class="btn btn-outline-secondary btn-sm me-2">
+      <i class="bi bi-shuffle me-1"></i>Shuffle
+    </button>
+    <span class="badge bg-success fs-6 px-3 py-2">
+      <span id="cur">1</span> / {{ flashcards|length }}
+    </span>
+  </div>
+</div>
+
+{% if fresh %}
+<div class="alert alert-success alert-dismissible fade show">
+  <i class="bi bi-stars me-2"></i>{{ flashcards|length }} flashcards generated! Click a card to flip it.
+  <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<!-- Single card viewer -->
+<div class="row justify-content-center mb-4">
+  <div class="col-md-8">
+    <div class="fc-scene" id="mainCard" onclick="flip()">
+      <div class="fc-card">
+        <div class="fc-front"><div><div class="small opacity-75 mb-1">TERM — click to flip</div><div id="ft"></div></div></div>
+        <div class="fc-back"><div><div class="small text-muted mb-1">DEFINITION</div><div id="fb"></div></div></div>
+      </div>
+    </div>
+    <div class="d-flex justify-content-center gap-3 mt-3">
+      <button onclick="prev()" class="btn btn-outline-primary px-4"><i class="bi bi-chevron-left"></i> Prev</button>
+      <button onclick="flip()" class="btn btn-primary px-4"><i class="bi bi-arrow-repeat me-1"></i>Flip</button>
+      <button onclick="next()" class="btn btn-outline-primary px-4">Next <i class="bi bi-chevron-right"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- Grid of all cards -->
+<h6 class="fw-bold mb-3">All Cards</h6>
+<div class="row g-3">
+  {% for fc in flashcards %}
+  <div class="col-sm-6 col-lg-4">
+    <div class="fc-scene" onclick="this.classList.toggle('flipped')">
+      <div class="fc-card">
+        <div class="fc-front" style="font-size:.88rem;">
+          <div><div class="small opacity-75 mb-1">Click to flip</div>{{ fc.term }}</div>
+        </div>
+        <div class="fc-back" style="font-size:.82rem;">
+          <div>{{ fc.definition }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="mt-4">
+  <a href="/document/{{ doc.id }}" class="btn btn-outline-primary">
+    <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+  </a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const cards = [
+  {% for fc in flashcards %}
+  {term:{{ fc.term|tojson }}, def:{{ fc.definition|tojson }}}{% if not loop.last %},{% endif %}
+  {% endfor %}
+];
+let cur = 0;
+function show(i) {
+  cur = (i + cards.length) % cards.length;
+  document.getElementById('ft').textContent = cards[cur].term;
+  document.getElementById('fb').textContent = cards[cur].def;
+  document.getElementById('cur').textContent = cur + 1;
+  document.getElementById('mainCard').classList.remove('flipped');
+}
+function flip() { document.getElementById('mainCard').classList.toggle('flipped'); }
+function next() { show(cur + 1); }
+function prev() { show(cur - 1); }
+function shuffle() { cards.sort(()=>Math.random()-.5); show(0); }
+show(0);
+</script>
+{% endblock %}
