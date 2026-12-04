@@ -7,7 +7,7 @@ Then open: http://127.0.0.1:5000
 import os
 from flask import Flask
 from dotenv import load_dotenv
-from models import db
+from models import add_missing_columns, db
 from routes import main_bp
 
 load_dotenv()   # reads .env file automatically
@@ -32,6 +32,7 @@ def create_app():
     # ── Create tables ─────────────────────────────────────────────────────────
     with app.app_context():
         db.create_all()
+        add_missing_columns()
         print("✅  Database ready.")
 
     return app

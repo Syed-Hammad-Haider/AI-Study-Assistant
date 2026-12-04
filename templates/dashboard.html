@@ -132,27 +132,41 @@
 <!-- Quiz history -->
 {% if sessions %}
 <div class="card">
-  <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Quiz History</div>
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><i class="bi bi-bar-chart me-2"></i>Quiz History</span>
+    <span class="small fw-normal text-body-secondary">
+      Best <strong>{{ trend.best|round|int }}%</strong>
+      · Last <strong>{{ trend.last|round|int }}%</strong>
+      {% if trend.change is not none %}
+        {% if trend.change > 0 %}<span class="text-success"><i class="bi bi-arrow-up-short"></i>{{ trend.change|round|int }} pts</span>
+        {% elif trend.change < 0 %}<span class="text-danger"><i class="bi bi-arrow-down-short"></i>{{ (-trend.change)|round|int }} pts</span>
+        {% else %}<span class="text-muted"><i class="bi bi-dash"></i>no change</span>{% endif %}
+      {% endif %}
+    </span>
+  </div>
   <div class="card-body p-0">
-    <table class="table table-hover mb-0">
-      <thead class="table-light">
-        <tr><th>Date</th><th>Score</th><th>Correct</th><th>Total</th></tr>
-      </thead>
-      <tbody>
-        {% for s in sessions %}
-        <tr>
-          <td>{{ s.completed_at.strftime('%b %d %H:%M') }}</td>
-          <td>
-            <span class="badge {% if s.score>=80 %}bg-success{% elif s.score>=60 %}bg-warning text-dark{% else %}bg-danger{% endif %}">
-              {{ s.score }}%
-            </span>
-          </td>
-          <td>{{ s.correct_answers }}</td>
-          <td>{{ s.total_questions }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Date</th><th>Difficulty</th><th>Score</th></tr>
+        </thead>
+        <tbody>
+          {% for s in sessions %}
+          <tr>
+            <td>{{ s.completed_at.strftime('%b %d, %H:%M') }}</td>
+            <td>{{ (s.difficulty or "-")|capitalize }}</td>
+            <td>
+              {{ s.correct_answers }} / {{ s.total_questions }}
+              <span class="badge ms-1 {% if s.score>=70 %}bg-success{% elif s.score>=50 %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                {{ s.score|round|int }}%
+              </span>
+              {% if s.score == trend.best and trend.count > 1 %}<i class="bi bi-star-fill text-warning ms-1" title="Best score"></i>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 {% endif %}

@@ -19,6 +19,7 @@ retriever = Retriever()   # one shared search engine; models load on first use
 main_bp = Blueprint("main", __name__)
 
 ALLOWED = {"pdf", "txt"}
+DIFFICULTIES = ("easy", "medium", "hard")
 
 
 def allowed(filename):
@@ -111,7 +112,8 @@ def dashboard(doc_id):
     sessions = QuizSession.query.filter_by(document_id=doc_id)\
                                 .order_by(QuizSession.completed_at.desc()).all()
     fc_count = Flashcard.query.filter_by(document_id=doc_id).count()
-    return render_template("dashboard.html", doc=doc, sessions=sessions, fc_count=fc_count)
+    return render_template("dashboard.html", doc=doc, sessions=sessions, fc_count=fc_count,
+                           trend=quiz_trend(sessions))
 
 
 @main_bp.route("/document/<int:doc_id>/rename", methods=["POST"])
@@ -167,6 +169,8 @@ def flashcards(doc_id):
 def quiz(doc_id):
     doc        = Document.query.get_or_404(doc_id)
     difficulty = request.form.get("difficulty", "medium")
+    if difficulty not in DIFFICULTIES:
+        difficulty = "medium"
     try:
         num_q  = int(request.form.get("num_questions", 5))
     except ValueError:
@@ -199,28 +203,58 @@ def quiz(doc_id):
         questions.append(obj)
     db.session.commit()
 
-    return render_template("quiz.html", doc=doc, questions=questions, difficulty=difficulty)
+    return render_template("quiz.html", doc=doc, questions=questions, difficulty=difficulty,
+                           num_questions=num_q)
 
 
 # ── SUBMIT QUIZ ───────────────────────────────────────────────────────────────
+SCORE_BANDS = [
+    (90, "Excellent. You know this material well."),
+    (70, "Good work. Review the questions you missed and you're there."),
+    (50, "Getting there. Re-read the pages linked below, then retry."),
+    (0,  "This topic needs more time. Start with the pages linked below."),
+]
+
+
+def score_message(score):
+    return next(msg for floor, msg in SCORE_BANDS if score >= floor)
+
+
+def quiz_trend(sessions):
+    """Best and last score for the history table; sessions arrive newest first."""
+    if not sessions:
+        return None
+    last = sessions[0].score
+    change = round(last - sessions[1].score, 1) if len(sessions) > 1 else None
+    return {"best": max(s.score for s in sessions), "last": last, "change": change, "count": len(sessions)}
+
+
 @main_bp.route("/quiz/submit/<int:doc_id>", methods=["POST"])
 def submit_quiz(doc_id):
     Document.query.get_or_404(doc_id)
-    data    = request.get_json()
-    answers = data.get("answers", {})   # { "question_id": chosen_index }
+    answers = (request.get_json(silent=True) or {}).get("answers") or {}   # {"question_id": chosen_index}
 
-    qids      = [int(k) for k in answers.keys()]
-    questions = QuizQuestion.query.filter(QuizQuestion.id.in_(qids)).all()
+    try:
+        qids = [int(k) for k in answers]
+    except (TypeError, ValueError):
+        return jsonify({"error": "Those answers didn't look right. Please reload the quiz."}), 400
+    questions = (QuizQuestion.query
+                 .filter(QuizQuestion.document_id == doc_id, QuizQuestion.id.in_(qids))
+                 .order_by(QuizQuestion.id).all())
+    if not questions:
+        return jsonify({"error": "No answers were received for this quiz."}), 400
 
-    correct  = 0
-    results  = []
-
+    correct = 0
+    results = []
     for q in questions:
-        chosen     = int(answers.get(str(q.id), -1))
-        is_correct = (chosen == q.correct_index)
-        if is_correct:
-            correct += 1
+        try:
+            chosen = int(answers.get(str(q.id), -1))
+        except (TypeError, ValueError):
+            chosen = -1
+        is_correct = chosen == q.correct_index
+        correct += is_correct
         results.append({
+            "id":            q.id,
             "question":      q.question_text,
             "options":       q.get_options(),
             "chosen_index":  chosen,
@@ -231,18 +265,13 @@ def submit_quiz(doc_id):
         })
 
     total = len(questions)
-    score = round((correct / total) * 100, 1) if total > 0 else 0
-
-    session = QuizSession(
-        document_id=doc_id,
-        score=score,
-        total_questions=total,
-        correct_answers=correct,
-    )
-    db.session.add(session)
+    score = round(correct / total * 100, 1)
+    db.session.add(QuizSession(document_id=doc_id, score=score, total_questions=total,
+                               correct_answers=correct, difficulty=questions[0].difficulty))
     db.session.commit()
 
-    return jsonify({"score": score, "correct": correct, "total": total, "results": results})
+    return jsonify({"score": score, "correct": correct, "total": total,
+                    "message": score_message(score), "results": results})
 
 
 # ── ASK A QUESTION ────────────────────────────────────────────────────────────

@@ -2,6 +2,7 @@
 models.py  —  All database tables
 """
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import inspect, text
 from datetime import datetime
 import json
 
@@ -73,4 +74,19 @@ class QuizSession(db.Model):
     score           = db.Column(db.Float,   nullable=False)
     total_questions = db.Column(db.Integer, nullable=False)
     correct_answers = db.Column(db.Integer, nullable=False)
+    difficulty      = db.Column(db.String(20), nullable=True)
     completed_at    = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+# create_all() never alters a table that already exists, so columns added after the
+# first release are added here. Each must be nullable so old rows stay valid.
+ADDED_COLUMNS = [("quiz_sessions", "difficulty", "VARCHAR(20)")]
+
+
+def add_missing_columns():
+    inspector = inspect(db.engine)
+    tables = set(inspector.get_table_names())
+    for table, column, sql_type in ADDED_COLUMNS:
+        if table in tables and column not in {c["name"] for c in inspector.get_columns(table)}:
+            with db.engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {sql_type}"))
