@@ -1,12 +1,15 @@
-"""
-models.py  —  All database tables
-"""
+"""Database tables: documents, their page-numbered chunks, and the study material made from them."""
+import json
+from datetime import datetime, timezone
+
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import inspect, text
-from datetime import datetime
-import json
 
 db = SQLAlchemy()
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
 
 
 class Document(db.Model):
@@ -15,7 +18,7 @@ class Document(db.Model):
     title      = db.Column(db.String(255), nullable=False, default='Untitled')
     filename   = db.Column(db.String(255), nullable=False)
     raw_text   = db.Column(db.Text, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utc_now)
 
     num_pages  = db.Column(db.Integer, default=0)
 
@@ -26,7 +29,7 @@ class Document(db.Model):
 
 
 class Chunk(db.Model):
-    """A small piece of the document (~900 chars) that remembers its page - the unit we search and cite."""
+    """About 900 characters that never cross a page break, so a citation always names one page."""
     __tablename__ = 'chunks'
     id          = db.Column(db.Integer, primary_key=True)
     document_id = db.Column(db.Integer, db.ForeignKey('documents.id'), nullable=False, index=True)
@@ -45,7 +48,7 @@ class Flashcard(db.Model):
     term        = db.Column(db.Text, nullable=False)
     definition  = db.Column(db.Text, nullable=False)
     page        = db.Column(db.Integer, nullable=True)
-    created_at  = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at  = db.Column(db.DateTime, default=utc_now)
 
 
 class QuizQuestion(db.Model):
@@ -53,12 +56,12 @@ class QuizQuestion(db.Model):
     id            = db.Column(db.Integer, primary_key=True)
     document_id   = db.Column(db.Integer, db.ForeignKey('documents.id'), nullable=False)
     question_text = db.Column(db.Text, nullable=False)
-    options       = db.Column(db.Text, nullable=False)   # JSON list
+    options       = db.Column(db.Text, nullable=False)   # JSON list of 4 strings
     correct_index = db.Column(db.Integer, nullable=False)
     explanation   = db.Column(db.Text, nullable=True)
     difficulty    = db.Column(db.String(20), default='medium')
     page          = db.Column(db.Integer, nullable=True)
-    created_at    = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at    = db.Column(db.DateTime, default=utc_now)
 
     def get_options(self):
         return json.loads(self.options)
@@ -75,7 +78,7 @@ class QuizSession(db.Model):
     total_questions = db.Column(db.Integer, nullable=False)
     correct_answers = db.Column(db.Integer, nullable=False)
     difficulty      = db.Column(db.String(20), nullable=True)
-    completed_at    = db.Column(db.DateTime, default=datetime.utcnow)
+    completed_at    = db.Column(db.DateTime, default=utc_now)
 
 
 # create_all() never alters a table that already exists, so columns added after the

@@ -17,7 +17,7 @@ CHUNKS = [
 ]
 
 
-# ---------- ingest ----------
+# ingest
 def test_pdf_pages_keep_real_page_numbers():
     pages = extract_pdf_pages(BENCH / "CN_TCP_Congestion_Control.pdf")
     assert pages[0][0] == 1 and len(pages) >= 5
@@ -36,7 +36,7 @@ def test_text_without_pages_becomes_sections():
     assert [p for p, _ in pages] == list(range(1, len(pages) + 1)) and len(pages) >= 3
 
 
-# ---------- retrieval ----------
+# retrieval
 def test_rrf_prefers_chunks_found_by_both():
     a, b, c = CHUNKS
     assert rrf_fuse([[(a, 9), (b, 5)], [(b, .9), (c, .8)]])[0][0]["id"] == 2
@@ -59,7 +59,7 @@ def test_falls_back_to_keywords_when_vectors_unavailable():
     assert info["mode_used"] == "bm25" and results[0][0]["id"] == 2
 
 
-# ---------- generation guardrails ----------
+# generation guardrails
 def test_answer_cites_real_pages_and_drops_fake_citations():
     out = features.answer_question("How does TCP connect?", 7, CHUNKS, fake_retriever_indexed(),
                                    client=fake_llm({"answer": "With a three-way handshake [1].", "citations": [1, 8]}))
@@ -103,7 +103,7 @@ def fake_retriever_indexed():
     return r
 
 
-# ---------- the Flask app end to end ----------
+# the Flask app end to end
 def test_app_upload_ask_and_quiz(client, monkeypatch):
     pdf = (BENCH / "CN_TCP_Congestion_Control.pdf").read_bytes()
     r = client.post("/upload", data={"title": "TCP CC", "file": (io.BytesIO(pdf), "tcp.pdf")},
