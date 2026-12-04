@@ -23,7 +23,8 @@
     <div class="card h-100">
       <div class="card-header"><i class="bi bi-upload me-2"></i>Upload Study Material</div>
       <div class="card-body p-4">
-        <form action="/upload" method="POST" enctype="multipart/form-data" id="uploadForm">
+        <form action="/upload" method="POST" enctype="multipart/form-data" id="uploadForm"
+              data-busy="Reading your document and building the search index…">
 
           <div class="mb-3">
             <label class="form-label fw-semibold">Document Title <span class="text-muted fw-normal small">(optional)</span></label>
@@ -63,8 +64,10 @@
                       placeholder="Paste your lecture notes or textbook text here…"></textarea>
           </div>
 
-          <button type="submit" class="btn btn-primary w-100 mt-3 py-2" id="submitBtn"
-                  onclick="showSpinner('Processing your document with AI… this may take 15–30 seconds')">
+          <div id="uploadError" class="alert alert-warning small py-2 mt-3 mb-0 d-none" role="alert">
+            Choose a file or paste some text first.
+          </div>
+          <button type="submit" class="btn btn-primary w-100 mt-3 py-2" id="submitBtn">
             <i class="bi bi-stars me-2"></i>Process with AI
           </button>
         </form>
@@ -100,9 +103,11 @@
             {% endfor %}
           </ul>
         {% else %}
-          <div class="text-center py-5 text-muted">
-            <i class="bi bi-inbox display-4"></i>
-            <p class="mt-3">No documents yet.<br>Upload your first set of notes!</p>
+          <div class="empty-state">
+            <i class="bi bi-journal-plus"></i>
+            <p class="fw-semibold mb-1">No documents yet</p>
+            <p class="small mb-0">Upload a PDF or paste your lecture notes to get started.<br>
+              Your documents will appear here.</p>
           </div>
         {% endif %}
       </div>
@@ -136,6 +141,17 @@
 
 {% block extra_js %}
 <script>
+// Catch an empty form before the spinner appears and the server has to reject it.
+document.getElementById('uploadForm').addEventListener('submit', e => {
+  const hasFile = document.getElementById('fileInput').files.length > 0;
+  const hasText = document.querySelector('[name=pasted_text]').value.trim() !== '';
+  if (!hasFile && !hasText) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    document.getElementById('uploadError').classList.remove('d-none');
+  }
+}, true);
+
 function switchTab(tab) {
   document.getElementById('filePanel').classList.toggle('d-none', tab !== 'file');
   document.getElementById('pastePanel').classList.toggle('d-none', tab !== 'paste');

@@ -56,6 +56,13 @@
     .opt-btn:disabled { cursor:default; }
     .opt-letter { display:inline-block; min-width:1.6rem; font-weight:600; color:#64748b; }
 
+    .answer-box { background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:1rem; }
+    .page-badge { background:var(--primary-lt); color:var(--primary); font-weight:500; cursor:help; }
+    .tooltip-inner { max-width:360px; text-align:left; }
+
+    .empty-state { text-align:center; padding:3rem 1.5rem; color:#64748b; }
+    .empty-state .bi { font-size:2.5rem; color:#94a3b8; display:block; margin-bottom:.75rem; }
+
     .spinner-overlay { display:none; position:fixed; inset:0; background:rgba(255,255,255,.7);
                        z-index:9999; align-items:center; justify-content:center; flex-direction:column; }
     .spinner-overlay.show { display:flex; }
@@ -96,8 +103,25 @@ function showSpinner(msg) {
   document.getElementById('spinner-msg').textContent = msg || 'AI is working…';
   document.getElementById('spinner').classList.add('show');
 }
-// Auto-hide spinner on page load
-window.addEventListener('load', () => document.getElementById('spinner').classList.remove('show'));
+
+// Forms marked data-busy="message" submit once, disable their buttons and show the spinner.
+document.addEventListener('submit', e => {
+  const form = e.target;
+  if (!form.matches('form[data-busy]')) return;
+  if (form.dataset.sending) { e.preventDefault(); return; }
+  form.dataset.sending = '1';
+  form.querySelectorAll('button').forEach(b => b.disabled = true);
+  showSpinner(form.dataset.busy);
+});
+
+// Coming back with the Back button restores the page from cache, spinner and all.
+window.addEventListener('pageshow', () => {
+  document.getElementById('spinner').classList.remove('show');
+  document.querySelectorAll('form[data-busy]').forEach(form => {
+    delete form.dataset.sending;
+    form.querySelectorAll('button').forEach(b => b.disabled = false);
+  });
+});
 </script>
 {% block extra_js %}{% endblock %}
 </body>

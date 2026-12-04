@@ -2,13 +2,14 @@
 routes.py  —  All URL routes for the AI Study Assistant
 """
 
+import logging
 import os
-import json
 from flask import Blueprint, request, jsonify, render_template, redirect, url_for, current_app
 
 from werkzeug.utils import secure_filename
 
 from models import db, Document, Chunk, Flashcard, QuizQuestion, QuizSession
+from friendly_errors import friendly_message
 from study import features
 from study.ingest import chunk_pages, extract_pdf_pages, text_to_pages
 from study.retrieval import Retriever
@@ -17,6 +18,7 @@ from title_utils import MAX_LEN as TITLE_MAX_LEN, pdf_metadata_title, pick_title
 retriever = Retriever()   # one shared search engine; models load on first use
 
 main_bp = Blueprint("main", __name__)
+log = logging.getLogger(__name__)
 
 ALLOWED = {"pdf", "txt"}
 DIFFICULTIES = ("easy", "medium", "hard")
@@ -24,6 +26,19 @@ DIFFICULTIES = ("easy", "medium", "hard")
 
 def allowed(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED
+
+
+def show_error(msg, status=400, title="Something went wrong"):
+    return render_template("error.html", msg=msg, title=title), status
+
+
+def ai_failed(exc, as_json=False):
+    """Log the real error for the developer; show the student a message they can act on."""
+    log.exception("AI request failed")
+    msg = friendly_message(exc)
+    if as_json:
+        return jsonify({"error": msg}), 503
+    return show_error(msg, 503, title="The AI couldn't finish that")
 
 
 def doc_chunks(doc_id):
@@ -63,8 +78,7 @@ def upload():
 
     elif file and file.filename:
         if not allowed(file.filename):
-            return render_template("error.html",
-                                   msg="Only PDF and TXT files are supported."), 400
+            return show_error("Only PDF and TXT files are supported.", title="Unsupported file")
         filename = secure_filename(file.filename) or "upload"
         save_path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
         file.save(save_path)
@@ -74,19 +88,18 @@ def upload():
             meta_title = pdf_metadata_title(save_path)
             raw_text = "\n\n".join(t for _, t in pages)
             if not raw_text:
-                return render_template("error.html",
-                                       msg="Could not extract text from this PDF. "
-                                           "Try copy-pasting the text instead."), 400
+                return show_error("This PDF has no readable text (it may be a scanned image). "
+                                  "Try pasting the text instead.", title="No text found")
         else:
             with open(save_path, "r", encoding="utf-8", errors="ignore") as f:
                 raw_text = f.read()
             pages = text_to_pages(raw_text)
     else:
-        return render_template("error.html", msg="Please upload a file or paste text."), 400
+        return show_error("Please choose a file or paste some text.", title="Nothing to upload")
 
     if len(raw_text.strip()) < 50:
-        return render_template("error.html",
-                               msg="Text is too short. Please provide more content."), 400
+        return show_error("That text is too short to study from. Please add more content.",
+                          title="Not enough text")
 
     if not title:
         first_page = pages[0][1] if pages else raw_text
@@ -134,7 +147,7 @@ def summary(doc_id):
         topic = request.form.get("topic", "").strip() or None
         data  = features.generate_summary(doc_id, doc_chunks(doc_id), retriever, topic=topic)
     except Exception as e:
-        return render_template("error.html", msg=f"AI Error: {str(e)}"), 500
+        return ai_failed(e)
     return render_template("summary.html", doc=doc, summary=data)
 
 
@@ -151,7 +164,7 @@ def flashcards(doc_id):
     try:
         cards = features.generate_flashcards(doc_id, doc_chunks(doc_id), retriever)
     except Exception as e:
-        return render_template("error.html", msg=f"AI Error: {str(e)}"), 500
+        return ai_failed(e)
 
     for c in cards:
         db.session.add(Flashcard(document_id=doc_id,
@@ -182,11 +195,11 @@ def quiz(doc_id):
         raw_qs = features.generate_quiz(doc_id, doc_chunks(doc_id), retriever, difficulty=difficulty,
                                         num_questions=num_q, topic=topic)
     except Exception as e:
-        return render_template("error.html", msg=f"AI Error: {str(e)}"), 500
+        return ai_failed(e)
 
     if not raw_qs:
-        return render_template("error.html",
-                               msg="Could not generate quiz questions. Please try again."), 500
+        return show_error("The AI couldn't write questions from these notes. Please try again.", 503,
+                          title="The AI couldn't finish that")
 
     questions = []
     for q in raw_qs:
@@ -278,7 +291,7 @@ def submit_quiz(doc_id):
 @main_bp.route("/ask/<int:doc_id>", methods=["POST"])
 def ask(doc_id):
     doc      = Document.query.get_or_404(doc_id)
-    question = (request.get_json() or {}).get("question", "").strip()
+    question = str((request.get_json(silent=True) or {}).get("question", "")).strip()
     if not question:
         return jsonify({"error": "Please enter a question."}), 400
 
@@ -287,7 +300,7 @@ def ask(doc_id):
         ensure_indexed(doc_id, chunks)
         r = features.answer_question(question, doc_id, chunks, retriever)
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return ai_failed(e, as_json=True)
 
     return jsonify({"answer": r["answer"], "sources": r["sources"], "pages": r["pages"],
                     "search_mode": r["retrieval"]["mode_used"],
@@ -306,3 +319,24 @@ def delete_doc(doc_id):
     except Exception as e:
         current_app.logger.warning("Could not remove vectors: %s", e)
     return redirect(url_for("main.index"))
+
+
+@main_bp.app_errorhandler(404)
+def not_found(_exc):
+    if request.is_json:
+        return jsonify({"error": "That document no longer exists."}), 404
+    return show_error("We couldn't find that page. The document may have been deleted.", 404, title="Page not found")
+
+
+@main_bp.app_errorhandler(413)
+def too_large(_exc):
+    return show_error("That file is larger than 16 MB. Try a smaller file or paste the text.", 413,
+                      title="File too large")
+
+
+@main_bp.app_errorhandler(500)
+def server_error(_exc):
+    msg = "Something went wrong on our side. Please try again."
+    if request.is_json:
+        return jsonify({"error": msg}), 500
+    return show_error(msg, 500)

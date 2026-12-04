@@ -1,14 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Error{% endblock %}
+{% block title %}{{ title or "Something went wrong" }} · AI Study Assistant{% endblock %}
 {% block content %}
-<div class="row justify-content-center mt-5">
-  <div class="col-md-6 text-center">
-    <div class="display-1 mb-3">⚠️</div>
-    <h3 class="fw-bold text-danger mb-3">Something went wrong</h3>
-    <div class="alert alert-danger">{{ msg }}</div>
-    <a href="/" class="btn btn-primary mt-2">
-      <i class="bi bi-arrow-left me-1"></i>Go Home
-    </a>
+<div class="row justify-content-center mt-4">
+  <div class="col-md-8 col-lg-6">
+    <div class="card text-center">
+      <div class="card-body p-4 p-md-5">
+        <i class="bi bi-exclamation-circle display-5 text-danger"></i>
+        <h1 class="h4 fw-bold mt-3 mb-2">{{ title or "Something went wrong" }}</h1>
+        <p class="text-muted mb-4">{{ msg }}</p>
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+          <button type="button" class="btn btn-outline-secondary" onclick="history.back()">
+            <i class="bi bi-arrow-left me-1"></i>Go back
+          </button>
+          <a href="/" class="btn btn-primary"><i class="bi bi-house me-1"></i>Home</a>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}

@@ -31,99 +31,105 @@
       &nbsp;·&nbsp;<i class="bi bi-type me-1"></i>{{ doc.raw_text|length }} chars
     </p>
   </div>
-  <form action="/document/{{ doc.id }}/delete" method="POST"
-        onsubmit="return confirm('Delete this document and all its data?')">
-    <button class="btn btn-outline-danger btn-sm">
-      <i class="bi bi-trash me-1"></i>Delete
-    </button>
-  </form>
+  <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal">
+    <i class="bi bi-trash me-1"></i>Delete
+  </button>
 </div>
 
-<!-- Action cards -->
-<div class="row g-3 mb-5">
-
-  <!-- Summary -->
-  <div class="col-md-6 col-lg-3">
-    <div class="card h-100 text-center p-3">
-      <div class="fs-1 mb-2">📋</div>
-      <h6 class="fw-bold">Summary</h6>
-      <p class="text-muted small">Overview, key points &amp; key terms</p>
-      <form action="/summary/{{ doc.id }}" method="POST" class="mt-auto">
-        <button class="btn btn-primary w-100"
-                onclick="showSpinner('Generating summary… please wait')">
-          <i class="bi bi-file-text me-1"></i>Generate Summary
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Flashcards -->
-  <div class="col-md-6 col-lg-3">
-    <div class="card h-100 text-center p-3">
-      <div class="fs-1 mb-2">🃏</div>
-      <h6 class="fw-bold">Flashcards</h6>
-      <p class="text-muted small">Interactive flip cards for every key term</p>
-      <form action="/flashcards/{{ doc.id }}" method="POST" class="mt-auto">
-        <button class="btn btn-success w-100"
-                onclick="showSpinner('Generating flashcards… please wait')">
-          <i class="bi bi-card-text me-1"></i>
-          {% if fc_count > 0 %}View Cards ({{ fc_count }}){% else %}Generate Flashcards{% endif %}
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Quiz -->
-  <div class="col-md-6 col-lg-3">
-    <div class="card h-100 text-center p-3">
-      <div class="fs-1 mb-2">📝</div>
-      <h6 class="fw-bold">Take a Quiz</h6>
-      <p class="text-muted small">MCQs with instant feedback</p>
-      <div class="mt-auto">
-        <select id="diffSel" class="form-select form-select-sm mb-2">
-          <option value="easy">Easy</option>
-          <option value="medium" selected>Medium</option>
-          <option value="hard">Hard</option>
-        </select>
-        <select id="numSel" class="form-select form-select-sm mb-2">
-          <option value="3">3 Questions</option>
-          <option value="5" selected>5 Questions</option>
-          <option value="8">8 Questions</option>
-          <option value="10">10 Questions</option>
-        </select>
-        <form id="quizForm" action="/quiz/{{ doc.id }}" method="POST">
-          <input type="hidden" name="difficulty" id="diffIn"/>
-          <input type="hidden" name="num_questions" id="numIn"/>
-          <button type="button" onclick="startQuiz()" class="btn btn-warning w-100">
-            <i class="bi bi-question-circle me-1"></i>Start Quiz
-          </button>
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title fs-5" id="deleteTitle">Delete this document?</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <strong>{{ doc.title }}</strong> and its flashcards, quizzes and quiz history will be removed.
+        This can't be undone.
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <form action="/document/{{ doc.id }}/delete" method="POST" data-busy="Deleting…">
+          <button class="btn btn-danger"><i class="bi bi-trash me-1"></i>Delete document</button>
         </form>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- Ask -->
-  <div class="col-md-6 col-lg-3">
-    <div class="card h-100 text-center p-3">
-      <div class="fs-1 mb-2">💬</div>
-      <h6 class="fw-bold">Ask a Question</h6>
-      <p class="text-muted small">Ask anything about your notes</p>
-      <div class="mt-auto">
-        <input type="text" id="qInput" class="form-control form-control-sm mb-2"
-               placeholder="e.g. Explain TCP vs UDP"/>
-        <button onclick="askQ()" class="btn btn-info w-100 text-white">
-          <i class="bi bi-search me-1"></i>Ask AI
+<!-- Ask -->
+<div class="card mb-4">
+  <div class="card-header"><i class="bi bi-chat-left-text me-2"></i>Ask about your notes</div>
+  <div class="card-body">
+    <form id="askForm" class="d-flex gap-2" autocomplete="off">
+      <input type="text" id="qInput" class="form-control" maxlength="500" required
+             placeholder="e.g. What is the difference between TCP and UDP?" aria-label="Your question"/>
+      <button id="askBtn" class="btn btn-primary text-nowrap">
+        <i class="bi bi-search me-1"></i>Ask
+      </button>
+    </form>
+    <div id="askError" class="alert alert-warning small py-2 mt-3 mb-0 d-none" role="alert"></div>
+    <div id="answerBox" class="answer-box mt-3 d-none" aria-live="polite">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <p id="answerText" class="mb-0"></p>
+        <button type="button" id="copyBtn" class="btn btn-sm btn-outline-secondary text-nowrap" title="Copy answer">
+          <i class="bi bi-clipboard me-1"></i>Copy
         </button>
-        <div id="answerBox" class="text-start mt-3 d-none">
-          <div class="card border-info">
-            <div class="card-body p-3">
-              <p id="answerText" class="small mb-1"></p>
-              <div id="sources" class="mt-2"></div>
-              <div id="askMeta" class="text-muted mt-1" style="font-size:.7rem"></div>
-            </div>
-          </div>
-        </div>
       </div>
+      <div id="sources" class="mt-2"></div>
+      <div id="askMeta" class="text-muted small mt-2"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Study tools -->
+<div class="row g-3 mb-4">
+
+  <div class="col-md-4">
+    <div class="card h-100 text-center p-3">
+      <div class="fs-1 mb-2">📋</div>
+      <h6 class="fw-bold">Summary</h6>
+      <p class="text-muted small">Overview, key points and key terms, with pages</p>
+      <form action="/summary/{{ doc.id }}" method="POST" class="mt-auto" data-busy="Writing your summary…">
+        <button class="btn btn-primary w-100"><i class="bi bi-file-text me-1"></i>Generate summary</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card h-100 text-center p-3">
+      <div class="fs-1 mb-2">🃏</div>
+      <h6 class="fw-bold">Flashcards</h6>
+      <p class="text-muted small">Flip cards for every key term</p>
+      <form action="/flashcards/{{ doc.id }}" method="POST" class="mt-auto" data-busy="Making your flashcards…">
+        <button class="btn btn-primary w-100">
+          <i class="bi bi-card-text me-1"></i>{% if fc_count > 0 %}View cards ({{ fc_count }}){% else %}Generate flashcards{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card h-100 text-center p-3">
+      <div class="fs-1 mb-2">📝</div>
+      <h6 class="fw-bold">Quiz</h6>
+      <p class="text-muted small">Multiple choice, checked against your notes</p>
+      <form action="/quiz/{{ doc.id }}" method="POST" class="mt-auto" data-busy="Writing quiz questions…">
+        <div class="d-flex gap-2 mb-2">
+          <select name="difficulty" class="form-select form-select-sm" aria-label="Difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+          <select name="num_questions" class="form-select form-select-sm" aria-label="Number of questions">
+            <option value="3">3 questions</option>
+            <option value="5" selected>5 questions</option>
+            <option value="8">8 questions</option>
+            <option value="10">10 questions</option>
+          </select>
+        </div>
+        <button class="btn btn-primary w-100"><i class="bi bi-question-circle me-1"></i>Start quiz</button>
+      </form>
     </div>
   </div>
 
@@ -169,6 +175,15 @@
     </div>
   </div>
 </div>
+{% else %}
+<div class="card">
+  <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Quiz History</div>
+  <div class="empty-state">
+    <i class="bi bi-clipboard-data"></i>
+    <p class="fw-semibold mb-1">No quizzes yet</p>
+    <p class="small mb-0">Take a quiz and your scores will show up here, so you can see yourself improve.</p>
+  </div>
+</div>
 {% endif %}
 
 {% endblock %}
@@ -183,45 +198,69 @@ function toggleRename(editing) {
   if (editing) document.getElementById('renameInput').select();
 }
 
-function startQuiz() {
-  document.getElementById('diffIn').value = document.getElementById('diffSel').value;
-  document.getElementById('numIn').value  = document.getElementById('numSel').value;
-  showSpinner('Generating quiz questions with AI… please wait');
-  document.getElementById('quizForm').submit();
+const askForm = document.getElementById('askForm');
+const askBtn = document.getElementById('askBtn');
+const askError = document.getElementById('askError');
+let asking = false;
+
+askForm.addEventListener('submit', async e => {
+  e.preventDefault();                           // Enter in the box lands here too
+  const q = document.getElementById('qInput').value.trim();
+  if (!q || asking) return;
+  asking = true;
+  askBtn.disabled = true;
+  askBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Thinking…';
+  askError.classList.add('d-none');
+  try {
+    const res = await fetch(`/ask/${DOC_ID}`, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({question: q})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) throw new Error(data.error || 'Something went wrong. Please try again.');
+    showAnswer(data);
+  } catch (err) {
+    askError.textContent = err.message.startsWith('Failed to fetch')
+      ? "Couldn't reach the app. Is the server still running?" : err.message;
+    askError.classList.remove('d-none');
+  } finally {
+    asking = false;
+    askBtn.disabled = false;
+    askBtn.innerHTML = '<i class="bi bi-search me-1"></i>Ask';
+  }
+});
+
+function showAnswer(data) {
+  document.getElementById('answerText').textContent = data.answer || '';
+  const box = document.getElementById('sources');
+  box.replaceChildren();                        // built with textContent: AI text is never run as HTML
+  (data.sources || []).forEach(s => {
+    const badge = document.createElement('span');
+    badge.className = 'badge page-badge me-1 mb-1';
+    badge.textContent = `[${s.n}] p. ${s.page}`;
+    badge.tabIndex = 0;
+    badge.setAttribute('data-bs-toggle', 'tooltip');
+    badge.setAttribute('data-bs-title', s.snippet);   // hover shows the exact passage
+    box.appendChild(badge);
+    new bootstrap.Tooltip(badge);
+  });
+  document.getElementById('askMeta').textContent = data.pages && data.pages.length
+    ? `Search: ${data.search_mode} · ${Math.round(data.retrieval_ms)} ms search · ${Math.round(data.llm_ms)} ms AI`
+    : '';
+  document.getElementById('answerBox').classList.remove('d-none');
 }
 
-async function askQ() {
-  const q = document.getElementById('qInput').value.trim();
-  if (!q) return;
-  const btn = document.querySelector('[onclick="askQ()"]');
-  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Thinking…';
-  btn.disabled = true;
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('copyBtn');
+  const pages = [...document.querySelectorAll('#sources .badge')].map(b => b.textContent).join(' ');
+  const text = document.getElementById('answerText').textContent + (pages ? `\n\nSources: ${pages}` : '');
   try {
-    const res  = await fetch(`/ask/${DOC_ID}`, {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({question:q})
-    });
-    const data = await res.json();
-    if (data.error) { alert(data.error); return; }
-    document.getElementById('answerText').textContent = data.answer || '';
-    const box = document.getElementById('sources');
-    box.replaceChildren();                       // build with textContent: AI text is never run as HTML
-    (data.sources||[]).forEach(s => {
-      const b = document.createElement('span');
-      b.className = 'badge bg-secondary me-1 mb-1';
-      b.textContent = `[${s.n}] p. ${s.page}`;
-      b.title = s.snippet;                       // hover to see the exact passage
-      box.appendChild(b);
-    });
-    document.getElementById('askMeta').textContent =
-      `search: ${data.search_mode} · ${data.retrieval_ms} ms search · ${data.llm_ms} ms AI`;
-    document.getElementById('answerBox').classList.remove('d-none');
-  } catch(e) { alert('Error: '+e.message); }
-  finally {
-    btn.innerHTML = '<i class="bi bi-search me-1"></i>Ask AI';
-    btn.disabled = false;
+    await navigator.clipboard.writeText(text);
+    btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied';
+  } catch {
+    btn.innerHTML = '<i class="bi bi-x me-1"></i>Copy failed';
   }
-}
-document.getElementById('qInput').addEventListener('keydown',e=>{if(e.key==='Enter')askQ();});
+  setTimeout(() => btn.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy', 1500);
+});
 </script>
 {% endblock %}
