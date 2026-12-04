@@ -1,103 +1,95 @@
 {% extends "base.html" %}
-{% block title %}AI Study Assistant — Home{% endblock %}
+{% block title %}AI Study Assistant · My documents{% endblock %}
 {% block content %}
 
-<!-- Hero -->
-<div class="text-center py-4 mb-4">
-  <div style="font-size:4rem;">🎓</div>
-  <h1 class="fw-bold display-5 mb-2">AI Study Assistant</h1>
-  <p class="lead text-muted">
-    Upload your notes or textbook · Get <strong>Summaries</strong>, <strong>Flashcards</strong>,
-    <strong>Quizzes</strong> &amp; instant <strong>Q&amp;A</strong>
+<section class="hero">
+  <h1 class="fw-bold mb-2">Study from your own notes</h1>
+  <p class="lead">
+    Upload lecture notes or a textbook chapter. Ask questions and get answers that cite the page,
+    or turn the whole document into a summary, flashcards and a quiz.
   </p>
-  <p class="small text-muted">
-    <i class="bi bi-lightning-charge-fill text-warning me-1"></i>
-    Powered by <strong>Llama 3.1 70B</strong> via Groq (Free API)
-  </p>
-</div>
+</section>
 
 <div class="row g-4">
 
-  <!-- Upload form -->
   <div class="col-lg-6">
     <div class="card h-100">
-      <div class="card-header"><i class="bi bi-upload me-2"></i>Upload Study Material</div>
+      <div class="card-header"><i class="bi bi-upload me-2"></i>Add study material</div>
       <div class="card-body p-4">
         <form action="/upload" method="POST" enctype="multipart/form-data" id="uploadForm"
               data-busy="Reading your document and building the search index…">
 
           <div class="mb-3">
-            <label class="form-label fw-semibold">Document Title <span class="text-muted fw-normal small">(optional)</span></label>
-            <input type="text" name="title" class="form-control" maxlength="80"
+            <label for="titleInput" class="form-label fw-semibold">Title <span class="text-muted fw-normal small">(optional)</span></label>
+            <input type="text" id="titleInput" name="title" class="form-control" maxlength="80"
                    placeholder="Leave blank and we'll name it from the file"/>
           </div>
 
-          <!-- Tab switch -->
-          <ul class="nav nav-tabs mb-3" id="tabs">
-            <li class="nav-item">
-              <button type="button" class="nav-link active" id="tabFile"
-                      onclick="switchTab('file')">
-                <i class="bi bi-file-earmark-pdf me-1"></i>Upload File
+          <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button type="button" class="nav-link active" id="tabFile" role="tab" onclick="switchTab('file')">
+                <i class="bi bi-file-earmark-arrow-up me-1"></i>Upload file
               </button>
             </li>
-            <li class="nav-item">
-              <button type="button" class="nav-link" id="tabPaste"
-                      onclick="switchTab('paste')">
-                <i class="bi bi-clipboard me-1"></i>Paste Text
+            <li class="nav-item" role="presentation">
+              <button type="button" class="nav-link" id="tabPaste" role="tab" onclick="switchTab('paste')">
+                <i class="bi bi-clipboard me-1"></i>Paste text
               </button>
             </li>
           </ul>
 
           <div id="filePanel">
-            <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
-              <i class="bi bi-cloud-upload display-5 text-primary"></i>
-              <p class="mt-2 mb-0 fw-semibold">Click to select a PDF or TXT file</p>
-              <p class="text-muted small mb-0">Max 16 MB</p>
-              <p class="text-primary small mt-1" id="fname"></p>
+            <div class="upload-zone" tabindex="0" role="button" aria-label="Choose a PDF or TXT file"
+                 onclick="document.getElementById('fileInput').click()"
+                 onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }">
+              <i class="bi bi-cloud-arrow-up"></i>
+              <p class="mt-2 mb-0 fw-semibold">Choose a PDF or TXT file</p>
+              <p class="text-muted small mb-0">Up to 16 MB</p>
+              <p class="small fw-semibold text-primary mt-2 mb-0 d-none" id="fname">
+                <i class="bi bi-file-earmark-text me-1"></i><span></span>
+              </p>
             </div>
-            <input type="file" id="fileInput" name="file" accept=".pdf,.txt"
-                   class="d-none" onchange="document.getElementById('fname').textContent='📄 '+this.files[0].name"/>
+            <input type="file" id="fileInput" name="file" accept=".pdf,.txt" class="d-none"/>
           </div>
 
           <div id="pastePanel" class="d-none">
-            <textarea name="pasted_text" class="form-control" rows="7"
+            <label for="pasteInput" class="visually-hidden">Your notes</label>
+            <textarea id="pasteInput" name="pasted_text" class="form-control" rows="7"
                       placeholder="Paste your lecture notes or textbook text here…"></textarea>
           </div>
 
           <div id="uploadError" class="alert alert-warning small py-2 mt-3 mb-0 d-none" role="alert">
             Choose a file or paste some text first.
           </div>
-          <button type="submit" class="btn btn-primary w-100 mt-3 py-2" id="submitBtn">
-            <i class="bi bi-stars me-2"></i>Process with AI
+          <button type="submit" class="btn btn-primary w-100 mt-3 py-2">
+            <i class="bi bi-arrow-right-circle me-2"></i>Add document
           </button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- Past documents -->
   <div class="col-lg-6">
     <div class="card h-100">
-      <div class="card-header">
-        <i class="bi bi-collection me-2"></i>Your Documents
-        <span class="badge bg-primary ms-2">{{ documents|length }}</span>
+      <div class="card-header d-flex align-items-center">
+        <span><i class="bi bi-collection me-2"></i>Your documents</span>
+        {% if documents %}<span class="badge rounded-pill text-bg-light border ms-2">{{ documents|length }}</span>{% endif %}
       </div>
       <div class="card-body p-0">
         {% if documents %}
           <ul class="list-group list-group-flush">
             {% for doc in documents %}
-            <li class="list-group-item d-flex justify-content-between align-items-center py-3 px-4">
-              <div>
-                <a href="/document/{{ doc.id }}" class="fw-semibold text-decoration-none text-primary">
-                  {{ doc.title }}
-                </a>
-                <div class="text-muted small mt-1">
-                  <i class="bi bi-calendar3 me-1"></i>{{ doc.created_at.strftime('%b %d, %Y') }}
-                  &nbsp;·&nbsp;<i class="bi bi-file-earmark me-1"></i>{{ doc.filename }}
+            <li class="list-group-item d-flex justify-content-between align-items-center gap-3 py-3 px-4">
+              <div class="text-truncate">
+                <a href="/document/{{ doc.id }}" class="fw-semibold text-decoration-none">{{ doc.title }}</a>
+                <div class="text-muted small mt-1 text-truncate">
+                  {{ doc.created_at.strftime('%b %d, %Y') }}
+                  {% if doc.num_pages %} · {{ doc.num_pages }} page{{ "s" if doc.num_pages != 1 }}{% endif %}
+                  · {{ doc.filename }}
                 </div>
               </div>
-              <a href="/document/{{ doc.id }}" class="btn btn-outline-primary btn-sm">
-                Open <i class="bi bi-arrow-right ms-1"></i>
+              <a href="/document/{{ doc.id }}" class="btn btn-outline-primary btn-sm text-nowrap">
+                Open<i class="bi bi-arrow-right ms-1"></i>
               </a>
             </li>
             {% endfor %}
@@ -116,35 +108,41 @@
 
 </div>
 
-<!-- How it works -->
-<div class="mt-5">
-  <h5 class="fw-bold text-center mb-4">How It Works</h5>
+<section class="mt-5">
+  <h2 class="section-title text-center mb-4">How it works</h2>
   <div class="row g-3 text-center">
-    {% for icon, color, step, title, desc in [
-      ('bi-upload','primary','1','Upload','PDF or paste text — processed instantly'),
-      ('bi-cpu','success','2','AI Reads','Llama 3.1 understands your material'),
-      ('bi-card-text','warning','3','Study','Summary, flashcards, quiz, Q&A'),
-      ('bi-graph-up','danger','4','Track','Review your quiz history over time'),
+    {% for title, desc in [
+      ('Upload', 'A PDF or pasted notes. Each page is split into small passages that remember their page number.'),
+      ('Ask', 'Your question is matched to the most relevant passages, and the answer cites their pages.'),
+      ('Review', 'Summaries, flashcards and quizzes are built from the whole document, not just the start.'),
+      ('Track', 'Quiz scores are saved, so you can see your best and latest results.'),
     ] %}
-    <div class="col-sm-6 col-md-3">
-      <div class="card p-3">
-        <i class="bi {{ icon }} display-5 text-{{ color }}"></i>
-        <span class="badge bg-{{ color }} bg-opacity-10 text-{{ color }} my-2">Step {{ step }}</span>
-        <h6 class="fw-bold">{{ title }}</h6>
+    <div class="col-sm-6 col-lg-3">
+      <div class="card h-100 p-3">
+        <span class="step-number mx-auto">{{ loop.index }}</span>
+        <h3 class="h6 fw-bold">{{ title }}</h3>
         <p class="text-muted small mb-0">{{ desc }}</p>
       </div>
     </div>
     {% endfor %}
   </div>
-</div>
+</section>
 {% endblock %}
 
 {% block extra_js %}
 <script>
+document.getElementById('fileInput').addEventListener('change', e => {
+  const label = document.getElementById('fname');
+  const file = e.target.files[0];
+  label.querySelector('span').textContent = file ? file.name : '';
+  label.classList.toggle('d-none', !file);
+  document.getElementById('uploadError').classList.add('d-none');
+});
+
 // Catch an empty form before the spinner appears and the server has to reject it.
 document.getElementById('uploadForm').addEventListener('submit', e => {
   const hasFile = document.getElementById('fileInput').files.length > 0;
-  const hasText = document.querySelector('[name=pasted_text]').value.trim() !== '';
+  const hasText = document.getElementById('pasteInput').value.trim() !== '';
   if (!hasFile && !hasText) {
     e.preventDefault();
     e.stopImmediatePropagation();

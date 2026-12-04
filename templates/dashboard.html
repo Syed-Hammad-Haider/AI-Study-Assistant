@@ -1,34 +1,33 @@
 {% extends "base.html" %}
-{% block title %}{{ doc.title }} — Dashboard{% endblock %}
+{% block title %}{{ doc.title }} · AI Study Assistant{% endblock %}
 {% block content %}
 
 <nav aria-label="breadcrumb" class="mb-3">
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="/">Home</a></li>
-    <li class="breadcrumb-item active">{{ doc.title }}</li>
+    <li class="breadcrumb-item active" aria-current="page">{{ doc.title }}</li>
   </ol>
 </nav>
 
-<!-- Header -->
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
-  <div>
-    <div id="titleView" class="d-flex align-items-center gap-2 mb-1">
-      <h2 class="fw-bold mb-0">{{ doc.title }}</h2>
+  <div class="flex-grow-1" style="min-width:0">
+    <div id="titleView" class="d-flex align-items-center flex-wrap gap-2 mb-1">
+      <h1 class="page-title mb-0 text-break">{{ doc.title }}</h1>
       <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleRename(true)">
         <i class="bi bi-pencil me-1"></i>Rename
       </button>
     </div>
     <form id="renameForm" action="/document/{{ doc.id }}/rename" method="POST"
-          class="d-none d-flex gap-2 mb-1">
+          class="d-none d-flex flex-wrap gap-2 mb-1" style="max-width:36rem">
+      <label for="renameInput" class="visually-hidden">Document title</label>
       <input type="text" name="title" id="renameInput" class="form-control" maxlength="80"
-             value="{{ doc.title }}" required aria-label="Document title"/>
+             value="{{ doc.title }}" required style="flex:1 1 14rem"/>
       <button class="btn btn-primary btn-sm">Save</button>
       <button type="button" class="btn btn-outline-secondary btn-sm" onclick="toggleRename(false)">Cancel</button>
     </form>
-    <p class="text-muted mb-0 small">
-      <i class="bi bi-file-earmark me-1"></i>{{ doc.filename }}
-      &nbsp;·&nbsp;<i class="bi bi-calendar3 me-1"></i>{{ doc.created_at.strftime('%b %d, %Y') }}
-      &nbsp;·&nbsp;<i class="bi bi-type me-1"></i>{{ doc.raw_text|length }} chars
+    <p class="page-subtitle text-break">
+      {{ doc.filename }} · added {{ doc.created_at.strftime('%b %d, %Y') }}
+      {% if doc.num_pages %} · {{ doc.num_pages }} page{{ "s" if doc.num_pages != 1 }}{% endif %}
     </p>
   </div>
   <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal">
@@ -87,23 +86,23 @@
 
   <div class="col-md-4">
     <div class="card h-100 text-center p-3">
-      <div class="fs-1 mb-2">📋</div>
-      <h6 class="fw-bold">Summary</h6>
+      <span class="tool-icon"><i class="bi bi-file-text"></i></span>
+      <h2 class="section-title mb-1">Summary</h2>
       <p class="text-muted small">Overview, key points and key terms, with pages</p>
       <form action="/summary/{{ doc.id }}" method="POST" class="mt-auto" data-busy="Writing your summary…">
-        <button class="btn btn-primary w-100"><i class="bi bi-file-text me-1"></i>Generate summary</button>
+        <button class="btn btn-primary w-100">Generate summary</button>
       </form>
     </div>
   </div>
 
   <div class="col-md-4">
     <div class="card h-100 text-center p-3">
-      <div class="fs-1 mb-2">🃏</div>
-      <h6 class="fw-bold">Flashcards</h6>
+      <span class="tool-icon"><i class="bi bi-card-text"></i></span>
+      <h2 class="section-title mb-1">Flashcards</h2>
       <p class="text-muted small">Flip cards for every key term</p>
       <form action="/flashcards/{{ doc.id }}" method="POST" class="mt-auto" data-busy="Making your flashcards…">
         <button class="btn btn-primary w-100">
-          <i class="bi bi-card-text me-1"></i>{% if fc_count > 0 %}View cards ({{ fc_count }}){% else %}Generate flashcards{% endif %}
+          {% if fc_count > 0 %}View cards ({{ fc_count }}){% else %}Generate flashcards{% endif %}
         </button>
       </form>
     </div>
@@ -111,8 +110,8 @@
 
   <div class="col-md-4">
     <div class="card h-100 text-center p-3">
-      <div class="fs-1 mb-2">📝</div>
-      <h6 class="fw-bold">Quiz</h6>
+      <span class="tool-icon"><i class="bi bi-ui-checks"></i></span>
+      <h2 class="section-title mb-1">Quiz</h2>
       <p class="text-muted small">Multiple choice, checked against your notes</p>
       <form action="/quiz/{{ doc.id }}" method="POST" class="mt-auto" data-busy="Writing quiz questions…">
         <div class="d-flex gap-2 mb-2">
@@ -128,7 +127,7 @@
             <option value="10">10 questions</option>
           </select>
         </div>
-        <button class="btn btn-primary w-100"><i class="bi bi-question-circle me-1"></i>Start quiz</button>
+        <button class="btn btn-primary w-100">Start quiz</button>
       </form>
     </div>
   </div>
@@ -139,7 +138,7 @@
 {% if sessions %}
 <div class="card">
   <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <span><i class="bi bi-bar-chart me-2"></i>Quiz History</span>
+    <span><i class="bi bi-bar-chart me-2"></i>Quiz history</span>
     <span class="small fw-normal text-body-secondary">
       Best <strong>{{ trend.best|round|int }}%</strong>
       · Last <strong>{{ trend.last|round|int }}%</strong>
@@ -177,7 +176,7 @@
 </div>
 {% else %}
 <div class="card">
-  <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Quiz History</div>
+  <div class="card-header"><i class="bi bi-bar-chart me-2"></i>Quiz history</div>
   <div class="empty-state">
     <i class="bi bi-clipboard-data"></i>
     <p class="fw-semibold mb-1">No quizzes yet</p>
