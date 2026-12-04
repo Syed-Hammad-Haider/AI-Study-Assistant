@@ -1,0 +1,14 @@
+# secrets
+.env
+# local data
+*.db
+instance/
+uploads/
+data/
+# python
+__pycache__/
+*.pyc
+venv/
+.venv/
+.pytest_cache/
+evals/candidates.jsonl

@@ -1,0 +1,49 @@
+{"id": "q01", "doc": "CN_Transport_UDP_TCP.pdf", "question": "Why is UDP described as just a demultiplexer?", "gold_pages": [1]}
+{"id": "q02", "doc": "CN_Transport_UDP_TCP.pdf", "question": "How does UDP make sure the data wasn't corrupted?", "gold_pages": [1, 2]}
+{"id": "q03", "doc": "CN_Transport_UDP_TCP.pdf", "question": "What is a port and how does a process learn the other side's port?", "gold_pages": [1, 2]}
+{"id": "q04", "doc": "CN_Transport_UDP_TCP.pdf", "question": "Why is TCP's sliding window more complex than the link-level one?", "gold_pages": [2, 3]}
+{"id": "q05", "doc": "CN_Transport_UDP_TCP.pdf", "question": "Is TCP byte-oriented or message-oriented?", "gold_pages": [4, 5]}
+{"id": "q06", "doc": "CN_Transport_UDP_TCP.pdf", "question": "Which fields in the TCP header identify a connection?", "gold_pages": [4]}
+{"id": "q07", "doc": "CN_Transport_UDP_TCP.pdf", "question": "What is the purpose of the AdvertisedWindow field?", "gold_pages": [4, 9]}
+{"id": "q08", "doc": "CN_Transport_UDP_TCP.pdf", "question": "How does TCP open a connection between client and server?", "gold_pages": [5]}
+{"id": "q09", "doc": "CN_Transport_UDP_TCP.pdf", "question": "Why do the two sides pick a random starting sequence number instead of 0?", "gold_pages": [5, 6]}
+{"id": "q10", "doc": "CN_Transport_UDP_TCP.pdf", "question": "What happens in the TIME_WAIT state and why does it exist?", "gold_pages": [7]}
+{"id": "q11", "doc": "CN_Transport_UDP_TCP.pdf", "question": "How does the receiver stop a fast sender from overflowing its buffer?", "gold_pages": [8, 9]}
+{"id": "q12", "doc": "CN_Transport_UDP_TCP.pdf", "question": "What does the sender do when the advertised window drops to zero?", "gold_pages": [10]}
+{"id": "q13", "doc": "CN_Transport_UDP_TCP.pdf", "question": "Why can the 32-bit sequence number wrap around and why is that a problem?", "gold_pages": [10]}
+{"id": "q14", "doc": "CN_Transport_UDP_TCP.pdf", "question": "How big does the window need to be to keep a high bandwidth-delay pipe full?", "gold_pages": [11]}
+{"id": "q15", "doc": "CN_Transport_UDP_TCP.pdf", "question": "What is silly window syndrome?", "gold_pages": [11, 12]}
+{"id": "q16", "doc": "CN_Transport_UDP_TCP.pdf", "question": "How does Nagle's algorithm decide when to send a small segment?", "gold_pages": [12]}
+{"id": "q17", "doc": "CN_Transport_UDP_TCP.pdf", "question": "How does TCP estimate the round-trip time to set the retransmission timeout?", "gold_pages": [13]}
+{"id": "q18", "doc": "CN_Transport_UDP_TCP.pdf", "question": "What problem does Karn/Partridge solve when measuring RTT?", "gold_pages": [13, 14]}
+{"id": "q19", "doc": "CN_Transport_UDP_TCP.pdf", "question": "How does the Jacobson/Karels algorithm use the variance of RTT?", "gold_pages": [14, 15]}
+{"id": "q20", "doc": "CN_Transport_UDP_TCP.pdf", "question": "How can an application mark record boundaries in a TCP byte stream?", "gold_pages": [15]}
+{"id": "q21", "doc": "CN_Transport_UDP_TCP.pdf", "question": "What does the TCP timestamp option help with?", "gold_pages": [16, 17]}
+{"id": "q22", "doc": "CN_Transport_UDP_TCP.pdf", "question": "What does the window scale option do?", "gold_pages": [17]}
+{"id": "q23", "doc": "CN_Transport_UDP_TCP.pdf", "question": "What is selective acknowledgment (SACK)?", "gold_pages": [17]}
+{"id": "q24", "doc": "CN_Transport_UDP_TCP.pdf", "question": "What is QUIC and why was it designed?", "gold_pages": [18, 19, 20]}
+{"id": "q25", "doc": "CN_Internetworking_IP.pdf", "question": "What is an internetwork?", "gold_pages": [1]}
+{"id": "q26", "doc": "CN_Internetworking_IP.pdf", "question": "What does best-effort delivery mean in IP's service model?", "gold_pages": [2]}
+{"id": "q27", "doc": "CN_Internetworking_IP.pdf", "question": "What is the TTL field in the IP header for?", "gold_pages": [3]}
+{"id": "q28", "doc": "CN_Internetworking_IP.pdf", "question": "Why does IP need fragmentation and how is a datagram reassembled?", "gold_pages": [3, 4]}
+{"id": "q29", "doc": "CN_Internetworking_IP.pdf", "question": "What is the MTU?", "gold_pages": [4]}
+{"id": "q30", "doc": "CN_Internetworking_IP.pdf", "question": "How are IP addresses structured into network and host parts?", "gold_pages": [5]}
+{"id": "q31", "doc": "CN_Internetworking_IP.pdf", "question": "How does a router decide where to forward a datagram?", "gold_pages": [6, 7]}
+{"id": "q32", "doc": "CN_Internetworking_IP.pdf", "question": "What is a subnet mask?", "gold_pages": [8, 9]}
+{"id": "q33", "doc": "CN_Internetworking_IP.pdf", "question": "What is CIDR and why was classless addressing introduced?", "gold_pages": [10, 11]}
+{"id": "q34", "doc": "CN_Internetworking_IP.pdf", "question": "What is longest prefix match?", "gold_pages": [11, 12]}
+{"id": "q35", "doc": "CN_Internetworking_IP.pdf", "question": "How does a host find the link-layer address for an IP address on its network?", "gold_pages": [12]}
+{"id": "q36", "doc": "CN_Internetworking_IP.pdf", "question": "How does a new host get an IP address automatically?", "gold_pages": [13, 14]}
+{"id": "q37", "doc": "CN_Internetworking_IP.pdf", "question": "What does ICMP do?", "gold_pages": [15]}
+{"id": "q38", "doc": "CN_Internetworking_IP.pdf", "question": "What is a tunnel and why would you use one?", "gold_pages": [15, 16]}
+{"id": "q39", "doc": "CN_TCP_Congestion_Control.pdf", "question": "What does additive increase, multiplicative decrease mean in TCP?", "gold_pages": [1, 2]}
+{"id": "q40", "doc": "CN_TCP_Congestion_Control.pdf", "question": "What is the CongestionWindow and how does it limit sending?", "gold_pages": [1]}
+{"id": "q41", "doc": "CN_TCP_Congestion_Control.pdf", "question": "Why does slow start actually grow the window exponentially?", "gold_pages": [3, 4]}
+{"id": "q42", "doc": "CN_TCP_Congestion_Control.pdf", "question": "What happens to the congestion window after a timeout?", "gold_pages": [2, 3, 4]}
+{"id": "q43", "doc": "CN_TCP_Congestion_Control.pdf", "question": "What triggers fast retransmit?", "gold_pages": [5]}
+{"id": "q44", "doc": "CN_TCP_Congestion_Control.pdf", "question": "What is fast recovery?", "gold_pages": [5, 6]}
+{"id": "q45", "doc": "CN_TCP_Congestion_Control.pdf", "question": "How does TCP CUBIC change the window growth?", "gold_pages": [6, 7]}
+{"id": "u01", "doc": "CN_Internetworking_IP.pdf", "question": "How does the OSPF link-state routing algorithm flood updates?", "gold_pages": []}
+{"id": "u02", "doc": "CN_TCP_Congestion_Control.pdf", "question": "How does BGP choose between multiple routes to the same prefix?", "gold_pages": []}
+{"id": "u03", "doc": "CN_Transport_UDP_TCP.pdf", "question": "How do I configure VLANs on a Cisco switch?", "gold_pages": []}
+{"id": "u04", "doc": "CN_TCP_Congestion_Control.pdf", "question": "What is the time complexity of Dijkstra's algorithm with a binary heap?", "gold_pages": []}
