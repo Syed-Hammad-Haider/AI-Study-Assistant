@@ -35,6 +35,13 @@ Benchmark: 3 textbook chapters (TCP/UDP, IP, TCP congestion control, 45 pages), 
 
 **Answers** (`python -m evals.eval_answers`) and **quiz quality** (`python -m evals.eval_quiz`) report faithfulness, hallucination rate, page accuracy, correct refusals, malformed-output rate, grounded and unique-answer rate for quiz questions, page coverage, p50/p95 latency and cost per 1,000 questions. *Fill these in from your runs.* Every run is logged to `results.csv`.
 
+## Screenshots
+| Ask with page citations | Quiz with score card |
+|---|---|
+| ![Asking a question: the answer cites pages, and hovering a page badge shows the passage](docs/screenshot-ask.png) | ![Quiz results: score card, each question marked, correct answer and page shown](docs/screenshot-quiz.png) |
+
+![Demo: upload a PDF, ask a question, take a quiz](docs/demo.gif)
+
 ## Features
 - **Ask a question:** hybrid search inside that document. The answer must cite sources, and the code drops any citation to a source that doesn't exist. With no support it says *"I couldn't find this in your notes."* The UI shows page badges, and you can hover to see the passage.
 - **Summary, flashcards, quiz:** built from chunks spread across the **entire** document, or from a topic you choose. Each item links back to its page.
@@ -49,7 +56,7 @@ venv\Scripts\activate                 # Windows  (Mac/Linux: source venv/bin/act
 pip install -r requirements.txt
 copy .env.example .env                # Mac/Linux: cp .env.example .env  -> paste your Groq key
 python app.py                         # http://127.0.0.1:5000
-pytest -q                             # 15 tests, offline
+pytest -q                             # offline: fake models, no API key
 python -m evals.eval_retrieval --verbose
 python -m evals.eval_answers --limit 10
 python -m evals.eval_quiz
@@ -59,7 +66,9 @@ If you used the old version, delete the old `study_assistant.db`, because the da
 ## Project structure
 | Path | Purpose |
 |---|---|
-| `app.py`, `routes.py`, `models.py`, `templates/` | Flask web app, SQLite tables (documents, chunks, flashcards, quizzes) |
+| `app.py`, `routes.py`, `models.py`, `templates/`, `static/` | Flask web app, SQLite tables (documents, chunks, flashcards, quizzes) |
+| `title_utils.py` | Automatic document titles: PDF metadata, first-page heading, short AI title, then filename |
+| `friendly_errors.py` | Turns AI service errors (rate limits, bad key, offline) into plain messages |
 | `study/ingest.py` | PDF -> pages -> chunks with page numbers |
 | `study/retrieval.py` | BM25, Qdrant vector search, RRF fusion, cross-encoder reranker |
 | `study/llm.py` | Groq client from env, JSON mode + Pydantic validation + retry, token and cost tracking |
