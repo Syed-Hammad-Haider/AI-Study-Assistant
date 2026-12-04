@@ -104,17 +104,6 @@ def fake_retriever_indexed():
 
 
 # ---------- the Flask app end to end ----------
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
-    import routes
-    monkeypatch.setattr(routes, "retriever", fake_retriever())
-    from app import create_app
-    app = create_app()
-    app.config.update(TESTING=True, UPLOAD_FOLDER=str(tmp_path))
-    return app.test_client()
-
-
 def test_app_upload_ask_and_quiz(client, monkeypatch):
     pdf = (BENCH / "CN_TCP_Congestion_Control.pdf").read_bytes()
     r = client.post("/upload", data={"title": "TCP CC", "file": (io.BytesIO(pdf), "tcp.pdf")},

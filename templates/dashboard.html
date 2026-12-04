@@ -12,7 +12,19 @@
 <!-- Header -->
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
   <div>
-    <h2 class="fw-bold mb-1">{{ doc.title }}</h2>
+    <div id="titleView" class="d-flex align-items-center gap-2 mb-1">
+      <h2 class="fw-bold mb-0">{{ doc.title }}</h2>
+      <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleRename(true)">
+        <i class="bi bi-pencil me-1"></i>Rename
+      </button>
+    </div>
+    <form id="renameForm" action="/document/{{ doc.id }}/rename" method="POST"
+          class="d-none d-flex gap-2 mb-1">
+      <input type="text" name="title" id="renameInput" class="form-control" maxlength="80"
+             value="{{ doc.title }}" required aria-label="Document title"/>
+      <button class="btn btn-primary btn-sm">Save</button>
+      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="toggleRename(false)">Cancel</button>
+    </form>
     <p class="text-muted mb-0 small">
       <i class="bi bi-file-earmark me-1"></i>{{ doc.filename }}
       &nbsp;·&nbsp;<i class="bi bi-calendar3 me-1"></i>{{ doc.created_at.strftime('%b %d, %Y') }}
@@ -150,6 +162,12 @@
 {% block extra_js %}
 <script>
 const DOC_ID = {{ doc.id }};
+
+function toggleRename(editing) {
+  document.getElementById('titleView').classList.toggle('d-none', editing);
+  document.getElementById('renameForm').classList.toggle('d-none', !editing);
+  if (editing) document.getElementById('renameInput').select();
+}
 
 function startQuiz() {
   document.getElementById('diffIn').value = document.getElementById('diffSel').value;

@@ -12,6 +12,7 @@ from models import db, Document, Chunk, Flashcard, QuizQuestion, QuizSession
 from study import features
 from study.ingest import chunk_pages, extract_pdf_pages, text_to_pages
 from study.retrieval import Retriever
+from title_utils import MAX_LEN as TITLE_MAX_LEN, pdf_metadata_title, pick_title
 
 retriever = Retriever()   # one shared search engine; models load on first use
 
@@ -45,13 +46,14 @@ def index():
 # ── UPLOAD ────────────────────────────────────────────────────────────────────
 @main_bp.route("/upload", methods=["POST"])
 def upload():
-    title       = request.form.get("title", "").strip() or "Untitled"
+    title       = request.form.get("title", "").strip()[:TITLE_MAX_LEN]
     pasted_text = request.form.get("pasted_text", "").strip()
     file        = request.files.get("file")
 
-    raw_text = ""
-    filename = "pasted.txt"
-    pages    = []
+    raw_text   = ""
+    filename   = "pasted.txt"
+    pages      = []
+    meta_title = None
 
     if pasted_text:
         raw_text = pasted_text
@@ -67,7 +69,8 @@ def upload():
         file.save(save_path)
 
         if filename.lower().endswith(".pdf"):
-            pages    = extract_pdf_pages(save_path)
+            pages      = extract_pdf_pages(save_path)
+            meta_title = pdf_metadata_title(save_path)
             raw_text = "\n\n".join(t for _, t in pages)
             if not raw_text:
                 return render_template("error.html",
@@ -83,6 +86,10 @@ def upload():
     if len(raw_text.strip()) < 50:
         return render_template("error.html",
                                msg="Text is too short. Please provide more content."), 400
+
+    if not title:
+        first_page = pages[0][1] if pages else raw_text
+        title = pick_title(filename, first_page, raw_text, meta_title=meta_title)
 
     doc = Document(title=title, filename=filename, raw_text=raw_text, num_pages=len(pages))
     db.session.add(doc)
@@ -105,6 +112,16 @@ def dashboard(doc_id):
                                 .order_by(QuizSession.completed_at.desc()).all()
     fc_count = Flashcard.query.filter_by(document_id=doc_id).count()
     return render_template("dashboard.html", doc=doc, sessions=sessions, fc_count=fc_count)
+
+
+@main_bp.route("/document/<int:doc_id>/rename", methods=["POST"])
+def rename_doc(doc_id):
+    doc   = Document.query.get_or_404(doc_id)
+    title = " ".join(request.form.get("title", "").split())[:TITLE_MAX_LEN]
+    if title:
+        doc.title = title
+        db.session.commit()
+    return redirect(url_for("main.dashboard", doc_id=doc.id))
 
 
 # ── SUMMARY ───────────────────────────────────────────────────────────────────
