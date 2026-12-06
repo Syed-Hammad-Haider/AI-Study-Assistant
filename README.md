@@ -46,8 +46,6 @@ All four modes come from one run (`results.csv`, note "final: all modes").
 |---|---|
 | ![Asking a question: the answer cites pages, and hovering a page badge shows the passage](docs/screenshot-ask.png) | ![Quiz results: score card, each question marked, correct answer and page shown](docs/screenshot-quiz.png) |
 
-![Demo: upload a PDF, ask a question, take a quiz](docs/demo.gif)
-
 ## Features
 - **Ask a question:** hybrid search inside that document. The answer must cite sources, and the code drops any citation to a source that doesn't exist. With no support it says *"I couldn't find this in your notes."* The UI shows page badges, and you can hover to see the passage.
 - **Summary, flashcards, quiz:** built from chunks spread across the **entire** document, or from a topic you choose. Each item links back to its page.
