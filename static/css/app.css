@@ -63,6 +63,7 @@ h1, .h1 { font-size: var(--fs-h1); }
   --bs-btn-hover-bg: var(--brand); --bs-btn-hover-border-color: var(--brand);
   --bs-btn-active-bg: var(--brand-dark); --bs-btn-active-border-color: var(--brand-dark);
 }
+.progress { --bs-progress-bar-bg: var(--brand); }
 .form-control:focus, .form-select:focus {
   border-color: #a5b4fc;
   box-shadow: 0 0 0 .2rem rgba(79, 70, 229, .15);
