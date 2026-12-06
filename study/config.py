@@ -31,7 +31,7 @@ USE_VECTORS = os.getenv("USE_VECTORS", "1") == "1"   # set 0 to run keyword-only
 CANDIDATES = 20
 TOP_K = 5
 RRF_K = 60
-DEFAULT_MODE = os.getenv("RETRIEVAL_MODE", "hybrid_rerank")
+DEFAULT_MODE = os.getenv("RETRIEVAL_MODE", "hybrid")   # hybrid_rerank costs ~780 ms more per search for no clear gain (see README "Findings")
 
 # Budget for summary / flashcards / quiz context
 COVERAGE_CHARS = 12000

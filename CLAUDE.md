@@ -22,7 +22,7 @@ Owner: Syed Hammad Haider, 3rd year Computer Science student (FAST-NUCES Karachi
 ## Commands
 ```
 venv\Scripts\activate
-pytest -q                                   # must stay green (15 tests)
+pytest -q                                   # must stay green (58 tests)
 python app.py                               # http://127.0.0.1:5000
 python -m evals.eval_retrieval --verbose --note "<what changed>"
 python -m evals.eval_answers --limit 10 --note "<what changed>"
@@ -39,11 +39,17 @@ python -m evals.eval_quiz --note "<what changed>"
 - Explain changes in plain language. The owner is learning these concepts (see `LEARN.md`).
 
 ## Status (Dec 2026)
-- Measured: keyword search (bm25) Recall@5 = 93%, Recall@1 = 78%, MRR = 0.84 on 45 questions. The original app's first-9,000-character context covered only 20% of answers.
-- Not yet run: the vector, hybrid and hybrid_rerank modes, eval_answers and eval_quiz (these need local model downloads and a Groq key).
+- Measured retrieval, all modes, 45 questions (results.csv, note "final: all modes"):
+  - bm25: Recall@1 78%, Recall@5 93%, MRR 0.84, p95 5 ms
+  - vector: Recall@1 69%, Recall@5 100% (45/45), MRR 0.82, p95 58 ms
+  - hybrid: Recall@1 73%, Recall@5 96% (43/45), MRR 0.82, p95 35 ms
+  - hybrid_rerank: Recall@1 78%, Recall@5 96%, MRR 0.84, p95 915 ms
+  - The original app's first-9,000-character context covered only 20% of answers.
+- Default retrieval mode is now `hybrid`: the reranker added ~780 ms per search with no gain beyond noise. Differences of 1-2 questions out of 45 are noise.
+- Not yet run: eval_answers and eval_quiz (these need a Groq key).
 - Old Groq key was exposed in git history, so it must be rotated at console.groq.com.
 
 ## Next steps
-1. Run all evals and fill in the README results table.
+1. Run eval_answers and eval_quiz and fill in the README (retrieval is done).
 2. Pick the weakest metric, make one change, then re-measure.
 3. Deploy (Docker + AWS) and add a demo GIF to the README.

@@ -124,3 +124,16 @@ def test_app_upload_ask_and_quiz(client, monkeypatch):
     q = client.post(f"/quiz/{doc_id}", data={"difficulty": "easy", "num_questions": "3"})
     assert q.status_code == 200 and b"What does slow start do?" in q.data
     assert client.post(f"/document/{doc_id}/delete").status_code == 302
+
+
+def test_default_mode_is_hybrid_and_rerank_stays_available(monkeypatch):
+    import importlib
+    import study.config
+    monkeypatch.delenv("RETRIEVAL_MODE", raising=False)
+    importlib.reload(study.config)
+    assert study.config.DEFAULT_MODE == "hybrid"
+    r = fake_retriever_indexed()
+    _, info = r.search("How does the TCP handshake work?", 7, CHUNKS)
+    assert info["mode_used"] == "hybrid"
+    _, info = r.search("How does the TCP handshake work?", 7, CHUNKS, mode="hybrid_rerank")
+    assert info["mode_used"] == "hybrid_rerank"

@@ -26,12 +26,18 @@ Benchmark: 3 textbook chapters (TCP/UDP, IP, TCP congestion control, 45 pages), 
 | Mode | Recall@1 | Recall@5 | MRR | p95 ms |
 |---|---|---|---|---|
 | Original app (first 9k chars) | n/a | 20%* | n/a | n/a |
-| BM25 (keywords) | 78% | 93% | 0.84 | 4 |
-| Vector (meaning) | *run* | | | |
-| Hybrid (RRF) | *run* | | | |
-| Hybrid + rerank | *run* | | | |
+| BM25 (keywords) | 78% | 93% | 0.84 | 5.0 |
+| Vector (meaning) | 69% | 100% | 0.82 | 58.2 |
+| **Hybrid (RRF), default** | 73% | 96% | 0.82 | 35.2 |
+| Hybrid + rerank | 78% | 96% | 0.84 | 915.2 |
 
 \*Share of questions whose answer page was inside the text the original app could see.
+All four modes come from one run (`results.csv`, note "final: all modes").
+
+### Findings
+- Vector search found a correct page in the top 5 for 45/45 questions; hybrid 43/45.
+- The cross-encoder reranker added ~780 ms per search (p50 783 ms vs 30 ms for hybrid) with no gain on this benchmark beyond noise: the same Recall@5 as hybrid, and the same Recall@1 as plain BM25. So hybrid is the default (`RETRIEVAL_MODE=hybrid`); the reranker stays available as `hybrid_rerank`.
+- 45 questions is a small set: differences of 1-2 questions are within noise.
 
 **Answers** (`python -m evals.eval_answers`) and **quiz quality** (`python -m evals.eval_quiz`) report faithfulness, hallucination rate, page accuracy, correct refusals, malformed-output rate, grounded and unique-answer rate for quiz questions, page coverage, p50/p95 latency and cost per 1,000 questions. *Fill these in from your runs.* Every run is logged to `results.csv`.
 

@@ -1,3 +1,8 @@
 timestamp,eval,note,mode,n,chunk_chars,embed_model,recall@1,recall@3,recall@5,mrr,p50_ms,p95_ms
 2026-12-04 14:59,retrieval,baseline bm25,bm25,45,900,,0.7778,0.8889,0.9333,0.8396,0.1254,3.6337
 2026-12-04 14:59,retrieval,original app: first 9000 chars only,old_first_9000,45,,,,,0.2,,,
+2026-12-07 03:01,retrieval,final: all modes,bm25,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8889,0.9333,0.8396,0.1608,5.0098
+2026-12-07 03:01,retrieval,final: all modes,vector,45,900,BAAI/bge-small-en-v1.5,0.6889,0.9111,1.0,0.8185,30.0696,58.2178
+2026-12-07 03:01,retrieval,final: all modes,hybrid,45,900,BAAI/bge-small-en-v1.5,0.7333,0.9111,0.9556,0.8222,29.9958,35.2269
+2026-12-07 03:01,retrieval,final: all modes,hybrid_rerank,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8667,0.9556,0.8359,783.0244,915.2124
+2026-12-07 03:01,retrieval,original app: first 9000 chars only,old_first_9000,45,,,,,0.2,,,
