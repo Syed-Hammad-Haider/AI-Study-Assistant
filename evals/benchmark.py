@@ -37,16 +37,20 @@ def load_docs():
     return docs
 
 
-def make_retriever(docs, use_vectors=True):
-    """Builds a retriever with its own vector store and indexes the benchmark once."""
+def make_retriever(docs, use_vectors=True, embed_model=None, in_memory=False):
+    """Builds a retriever with its own vector store and indexes the benchmark once.
+
+    embed_model: a Hugging Face name or a local folder (e.g. a fine-tuned model); default is EMBED_MODEL.
+    in_memory: keep vectors in RAM, so several models can be compared in one process.
+    """
     from study.retrieval import Embedder, Retriever, VectorStore
     if not use_vectors:
         return Retriever(use_vectors=False)
     from qdrant_client import QdrantClient
-    client = QdrantClient(path=str(EVAL_QDRANT))
+    client = QdrantClient(":memory:") if in_memory else QdrantClient(path=str(EVAL_QDRANT))
     if client.collection_exists(VectorStore.COLLECTION):
         client.delete_collection(VectorStore.COLLECTION)   # rebuild: chunking may have changed
-    store = VectorStore(Embedder(), client=client)
+    store = VectorStore(Embedder(embed_model) if embed_model else Embedder(), client=client)
     for d in docs.values():
         store.add(d["chunks"])
     return Retriever(store=store)
@@ -76,6 +80,24 @@ def p95(values):
 
 def mean(values):
     return float(statistics.mean(values)) if values else 0.0
+
+
+PER_QUESTION = HERE / "per_question.csv"
+PER_QUESTION_FIELDS = ["timestamp", "note", "embed_model", "mode", "id", "doc", "question", "gold_pages",
+                       "got_pages", "first_hit_rank", "r1", "r3", "r5", "rr", "ms"]
+
+
+def log_per_question(rows, note="", embed_model="", path=PER_QUESTION):
+    """Append one line per (question, mode) so evals/analyze.py can see WHICH questions fail, not just how many."""
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    new_file = not path.exists()
+    with open(path, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=PER_QUESTION_FIELDS)
+        if new_file:
+            w.writeheader()
+        for r in rows:
+            w.writerow({"timestamp": stamp, "note": note, "embed_model": embed_model,
+                        **{k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()}})
 
 
 def log_results(row):

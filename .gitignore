@@ -12,3 +12,5 @@ venv/
 .venv/
 .pytest_cache/
 evals/candidates.jsonl
+# model weights (fine-tuned embeddings are rebuilt by train/finetune_embeddings.py)
+models/

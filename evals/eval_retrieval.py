@@ -12,7 +12,8 @@ Run:  python -m evals.eval_retrieval
 import argparse
 import statistics
 
-from evals.benchmark import load_docs, load_golden, log_results, make_retriever, mean, p95, recall_at_k, reciprocal_rank
+from evals.benchmark import (load_docs, load_golden, log_per_question, log_results, make_retriever, mean, p95,
+                             recall_at_k, reciprocal_rank)
 from study.config import CHUNK_CHARS, EMBED_MODEL
 from study.retrieval import MODES
 
@@ -31,30 +32,48 @@ def old_app_coverage(docs, cases, max_chars=9000):
     return mean(seen)
 
 
+def score_cases(retriever, docs, cases, mode):
+    """Search every question with one mode; return one dict of metrics per question.
+
+    Shared by this script and by evals/eval_finetuned.py, so the base and the fine-tuned
+    embedding model are always scored by exactly the same code.
+    """
+    rows = []
+    for case in cases:
+        d = docs[case["doc"]]
+        results, info = retriever.search(case["question"], d["doc_id"], d["chunks"], mode=mode, k=5)
+        ranked = [c for c, _ in results]
+        first_hit = next((i for i, c in enumerate(ranked, start=1) if c["page"] in case["gold_pages"]), 0)
+        rows.append({"mode": info["mode_used"], "id": case["id"], "doc": case["doc"], "question": case["question"],
+                     "gold_pages": "|".join(map(str, case["gold_pages"])),
+                     "got_pages": "|".join(str(c["page"]) for c in ranked), "first_hit_rank": first_hit,
+                     "r1": recall_at_k(ranked, case, 1), "r3": recall_at_k(ranked, case, 3),
+                     "r5": recall_at_k(ranked, case, 5), "rr": reciprocal_rank(ranked, case), "ms": info["ms"]})
+    return rows
+
+
+def summarize(rows, note="", embed_model=""):
+    """Collapse per-question rows into the one row that goes to results.csv."""
+    return {"eval": "retrieval", "note": note, "mode": rows[-1]["mode"], "n": len(rows),
+            "chunk_chars": CHUNK_CHARS, "embed_model": embed_model,
+            "recall@1": mean([r["r1"] for r in rows]), "recall@3": mean([r["r3"] for r in rows]),
+            "recall@5": mean([r["r5"] for r in rows]), "mrr": mean([r["rr"] for r in rows]),
+            "p50_ms": statistics.median([r["ms"] for r in rows]), "p95_ms": p95([r["ms"] for r in rows])}
+
+
 def evaluate(modes, note="", verbose=False):
     docs, cases = load_docs(), load_golden(answerable_only=True)
     needs_vectors = any(m != "bm25" for m in modes)
     retriever = make_retriever(docs, use_vectors=needs_vectors)
     rows = []
     for mode in modes:
-        m = {"r1": [], "r3": [], "r5": [], "rr": [], "ms": []}
-        misses = []
-        for case in cases:
-            d = docs[case["doc"]]
-            results, info = retriever.search(case["question"], d["doc_id"], d["chunks"], mode=mode, k=5)
-            ranked = [c for c, _ in results]
-            for k in (1, 3, 5):
-                m[f"r{k}"].append(recall_at_k(ranked, case, k))
-            m["rr"].append(reciprocal_rank(ranked, case))
-            m["ms"].append(info["ms"])
-            if not m["r5"][-1]:
-                misses.append(f'{case["id"]} {case["question"][:55]:55} gold {case["gold_pages"]} got {[c["page"] for c in ranked]}')
-        row = {"eval": "retrieval", "note": note, "mode": info["mode_used"], "n": len(cases),
-               "chunk_chars": CHUNK_CHARS, "embed_model": EMBED_MODEL if needs_vectors else "",
-               "recall@1": mean(m["r1"]), "recall@3": mean(m["r3"]), "recall@5": mean(m["r5"]),
-               "mrr": mean(m["rr"]), "p50_ms": statistics.median(m["ms"]), "p95_ms": p95(m["ms"])}
+        per_question = score_cases(retriever, docs, cases, mode)
+        row = summarize(per_question, note, EMBED_MODEL if needs_vectors else "")
         rows.append(row)
         log_results(row)
+        log_per_question(per_question, note, row["embed_model"])
+        misses = [f'{r["id"]} {r["question"][:55]:55} gold {r["gold_pages"].split("|")} got {r["got_pages"].split("|")}'
+                  for r in per_question if not r["r5"]]
         if verbose and misses:
             print(f"\n{mode}: missed {len(misses)}")
             print("\n".join("  " + x for x in misses))
