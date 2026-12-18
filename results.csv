@@ -1,14 +1,32 @@
-timestamp,eval,note,mode,n,chunk_chars,embed_model,recall@1,recall@3,recall@5,mrr,p50_ms,p95_ms,llm,answer_rate,correct_refusal,faithfulness,hallucination_rate,page_accuracy,malformed_rate,usd_per_1k
-2026-12-04 14:59,retrieval,baseline bm25,bm25,45,900,,0.7778,0.8889,0.9333,0.8396,0.1254,3.6337,,,,,,,,
-2026-12-04 14:59,retrieval,original app: first 9000 chars only,old_first_9000,45,,,,,0.2,,,,,,,,,,,
-2026-12-07 03:01,retrieval,final: all modes,bm25,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8889,0.9333,0.8396,0.1608,5.0098,,,,,,,,
-2026-12-07 03:01,retrieval,final: all modes,vector,45,900,BAAI/bge-small-en-v1.5,0.6889,0.9111,1.0,0.8185,30.0696,58.2178,,,,,,,,
-2026-12-07 03:01,retrieval,final: all modes,hybrid,45,900,BAAI/bge-small-en-v1.5,0.7333,0.9111,0.9556,0.8222,29.9958,35.2269,,,,,,,,
-2026-12-07 03:01,retrieval,final: all modes,hybrid_rerank,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8667,0.9556,0.8359,783.0244,915.2124,,,,,,,,
-2026-12-07 03:01,retrieval,original app: first 9000 chars only,old_first_9000,45,,,,,0.2,,,,,,,,,,,
-2026-12-07 03:35,answers,final: hybrid_rerank,hybrid_rerank,49,,,,,,,11370.3615,13721.3287,openai/gpt-oss-120b,1.0,1.0,0.9556,0.0444,0.9333,0.0,0.0
-2026-12-15 12:39,retrieval,per-question baseline (refactor check),bm25,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8889,0.9333,0.8396,0.4797,10.4549,,,,,,,,
-2026-12-15 12:39,retrieval,per-question baseline (refactor check),vector,45,900,BAAI/bge-small-en-v1.5,0.6889,0.9111,1.0,0.8185,64.9777,266.5593,,,,,,,,
-2026-12-15 12:39,retrieval,per-question baseline (refactor check),hybrid,45,900,BAAI/bge-small-en-v1.5,0.7333,0.9111,0.9556,0.8222,61.0342,78.3863,,,,,,,,
-2026-12-15 12:40,retrieval,per-question baseline (refactor check),hybrid_rerank,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8667,0.9556,0.8359,967.6666,1648.8723,,,,,,,,
-2026-12-15 12:40,retrieval,original app: first 9000 chars only,old_first_9000,45,,,,,0.2,,,,,,,,,,,
+timestamp,eval,note,mode,n,chunk_chars,embed_model,recall@1,recall@3,recall@5,mrr,p50_ms,p95_ms,llm,answer_rate,correct_refusal,faithfulness,hallucination_rate,page_accuracy,malformed_rate,usd_per_1k,epoch,train_loss,val_loss,n_val,lr,batch_size
+2026-12-04 14:59,retrieval,baseline bm25,bm25,45,900,,0.7778,0.8889,0.9333,0.8396,0.1254,3.6337,,,,,,,,,,,,,,
+2026-12-04 14:59,retrieval,original app: first 9000 chars only,old_first_9000,45,,,,,0.2,,,,,,,,,,,,,,,,,
+2026-12-07 03:01,retrieval,final: all modes,bm25,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8889,0.9333,0.8396,0.1608,5.0098,,,,,,,,,,,,,,
+2026-12-07 03:01,retrieval,final: all modes,vector,45,900,BAAI/bge-small-en-v1.5,0.6889,0.9111,1.0,0.8185,30.0696,58.2178,,,,,,,,,,,,,,
+2026-12-07 03:01,retrieval,final: all modes,hybrid,45,900,BAAI/bge-small-en-v1.5,0.7333,0.9111,0.9556,0.8222,29.9958,35.2269,,,,,,,,,,,,,,
+2026-12-07 03:01,retrieval,final: all modes,hybrid_rerank,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8667,0.9556,0.8359,783.0244,915.2124,,,,,,,,,,,,,,
+2026-12-07 03:01,retrieval,original app: first 9000 chars only,old_first_9000,45,,,,,0.2,,,,,,,,,,,,,,,,,
+2026-12-07 03:35,answers,final: hybrid_rerank,hybrid_rerank,49,,,,,,,11370.3615,13721.3287,openai/gpt-oss-120b,1.0,1.0,0.9556,0.0444,0.9333,0.0,0.0,,,,,,
+2026-12-15 12:39,retrieval,per-question baseline (refactor check),bm25,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8889,0.9333,0.8396,0.4797,10.4549,,,,,,,,,,,,,,
+2026-12-15 12:39,retrieval,per-question baseline (refactor check),vector,45,900,BAAI/bge-small-en-v1.5,0.6889,0.9111,1.0,0.8185,64.9777,266.5593,,,,,,,,,,,,,,
+2026-12-15 12:39,retrieval,per-question baseline (refactor check),hybrid,45,900,BAAI/bge-small-en-v1.5,0.7333,0.9111,0.9556,0.8222,61.0342,78.3863,,,,,,,,,,,,,,
+2026-12-15 12:40,retrieval,per-question baseline (refactor check),hybrid_rerank,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8667,0.9556,0.8359,967.6666,1648.8723,,,,,,,,,,,,,,
+2026-12-15 12:40,retrieval,original app: first 9000 chars only,old_first_9000,45,,,,,0.2,,,,,,,,,,,,,,,,,
+2026-12-15 12:49,retrieval,per-question baseline (idle machine),bm25,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8889,0.9333,0.8396,0.1517,4.7572,,,,,,,,,,,,,,
+2026-12-15 12:49,retrieval,per-question baseline (idle machine),vector,45,900,BAAI/bge-small-en-v1.5,0.6889,0.9111,1.0,0.8185,40.3356,63.3178,,,,,,,,,,,,,,
+2026-12-15 12:49,retrieval,per-question baseline (idle machine),hybrid,45,900,BAAI/bge-small-en-v1.5,0.7333,0.9111,0.9556,0.8222,38.4604,51.1059,,,,,,,,,,,,,,
+2026-12-15 12:50,retrieval,per-question baseline (idle machine),hybrid_rerank,45,900,BAAI/bge-small-en-v1.5,0.7778,0.8667,0.9556,0.8359,1033.7844,2868.3805,,,,,,,,,,,,,,
+2026-12-15 12:50,retrieval,original app: first 9000 chars only,old_first_9000,45,,,,,0.2,,,,,,,,,,,,,,,,,
+2026-12-18 22:30,finetune,"leave-one-doc-out, held out CN_Internetworking_IP.pdf",train,414,,BAAI/bge-small-en-v1.5,,,,,,,,,,,,,,,1,0.6966,0.2834,48,2e-05,16
+2026-12-18 22:30,finetune,"leave-one-doc-out, held out CN_Internetworking_IP.pdf",train,414,,BAAI/bge-small-en-v1.5,,,,,,,,,,,,,,,2,0.356,0.249,48,2e-05,16
+2026-12-18 22:30,finetune,"leave-one-doc-out, held out CN_Internetworking_IP.pdf",train,414,,BAAI/bge-small-en-v1.5,,,,,,,,,,,,,,,3,0.298,0.2429,48,2e-05,16
+2026-12-18 22:30,finetune,"leave-one-doc-out, held out CN_TCP_Congestion_Control.pdf",train,581,,BAAI/bge-small-en-v1.5,,,,,,,,,,,,,,,1,0.5434,0.2051,66,2e-05,16
+2026-12-18 22:30,finetune,"leave-one-doc-out, held out CN_TCP_Congestion_Control.pdf",train,581,,BAAI/bge-small-en-v1.5,,,,,,,,,,,,,,,2,0.2657,0.172,66,2e-05,16
+2026-12-18 22:30,finetune,"leave-one-doc-out, held out CN_TCP_Congestion_Control.pdf",train,581,,BAAI/bge-small-en-v1.5,,,,,,,,,,,,,,,3,0.2011,0.1648,66,2e-05,16
+2026-12-18 22:30,finetune,"leave-one-doc-out, held out CN_Transport_UDP_TCP.pdf",train,356,,BAAI/bge-small-en-v1.5,,,,,,,,,,,,,,,1,0.5852,0.2303,39,2e-05,16
+2026-12-18 22:30,finetune,"leave-one-doc-out, held out CN_Transport_UDP_TCP.pdf",train,356,,BAAI/bge-small-en-v1.5,,,,,,,,,,,,,,,2,0.3246,0.1872,39,2e-05,16
+2026-12-18 22:30,finetune,"leave-one-doc-out, held out CN_Transport_UDP_TCP.pdf",train,356,,BAAI/bge-small-en-v1.5,,,,,,,,,,,,,,,3,0.2547,0.1785,39,2e-05,16
+2026-12-19 03:42,retrieval,finetuned embeddings: base,vector,45,900,BAAI/bge-small-en-v1.5,0.6889,0.9111,1.0,0.8185,79.3323,140.7156,,,,,,,,,,,,,,
+2026-12-19 03:42,retrieval,finetuned embeddings: fine-tuned,vector,45,900,BAAI/bge-small-en-v1.5+ft(lodo),0.8,0.9333,0.9778,0.8693,90.935,110.5683,,,,,,,,,,,,,,
+2026-12-19 03:42,retrieval,finetuned embeddings: base,hybrid,45,900,BAAI/bge-small-en-v1.5,0.7333,0.9111,0.9556,0.8222,76.2933,103.6549,,,,,,,,,,,,,,
+2026-12-19 03:42,retrieval,finetuned embeddings: fine-tuned,hybrid,45,900,BAAI/bge-small-en-v1.5+ft(lodo),0.7778,0.9111,0.9778,0.8574,69.9504,103.2624,,,,,,,,,,,,,,
