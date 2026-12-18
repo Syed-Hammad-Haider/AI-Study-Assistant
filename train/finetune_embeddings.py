@@ -31,7 +31,9 @@ from train.pairs import (chunk_sha, chunk_texts, drop_leaky, load_pairs, pair_ke
 
 MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 SCALE = 20.0           # similarities are multiplied by this before the softmax (temperature 0.05)
-DEFAULTS = {"epochs": 3, "batch_size": 32, "lr": 2e-5, "warmup_ratio": 0.1, "weight_decay": 0.01, "seed": 42}
+MAX_SEQ_LENGTH = 256
+NUM_THREADS = 2
+DEFAULTS = {"epochs": 3, "batch_size": 16, "lr": 2e-5, "warmup_ratio": 0.1, "weight_decay": 0.01, "seed": 42}
 
 
 def seed_everything(seed):
@@ -55,8 +57,9 @@ def contrastive_loss(queries, passages, passage_ids, scale=SCALE):
     """
     n = queries.shape[0]
     logits = scale * queries @ passages.T
+    passage_ids = passage_ids.cpu()
     duplicate = (passage_ids[:, None] == passage_ids[None, :]) & ~torch.eye(n, dtype=torch.bool)
-    return F.cross_entropy(logits.masked_fill(duplicate, float("-inf")), torch.arange(n))
+    return F.cross_entropy(logits.masked_fill(duplicate.to(logits.device), float("-inf")), torch.arange(n, device=logits.device))
 
 
 def batch_loss(model, batch, texts, prefix):
@@ -87,6 +90,14 @@ def validation_loss(model, pairs, texts, batch_size, prefix):
     return total / count if count else float("nan")
 
 
+def save_checkpoint(model, out_dir, model_name, history, best_epoch, n_train, n_val, lr, batch_size, seed, complete):
+    out_dir = Path(out_dir)
+    model.save(str(out_dir))
+    (out_dir / "training_log.json").write_text(json.dumps(
+        {"base_model": model_name, "history": history, "kept_epoch": best_epoch, "n_train": n_train,
+         "n_val": n_val, "lr": lr, "batch_size": batch_size, "seed": seed, "complete": complete}, indent=2))
+
+
 def finetune(model_name, train_pairs, val_pairs, texts, out_dir=None, epochs=DEFAULTS["epochs"],
              batch_size=DEFAULTS["batch_size"], lr=DEFAULTS["lr"], warmup_ratio=DEFAULTS["warmup_ratio"],
              weight_decay=DEFAULTS["weight_decay"], seed=DEFAULTS["seed"], prefix=Embedder.QUERY_PREFIX, log=print):
@@ -97,7 +108,10 @@ def finetune(model_name, train_pairs, val_pairs, texts, out_dir=None, epochs=DEF
     """
     from sentence_transformers import SentenceTransformer
     seed_everything(seed)
-    model = SentenceTransformer(model_name, device="cpu")
+    torch.set_num_threads(NUM_THREADS)             # keep the laptop usable while training
+    device = "cuda" if torch.cuda.is_available() else "cpu"      # a free Colab GPU makes this ~20x faster
+    model = SentenceTransformer(model_name, device=device)
+    model.max_seq_length = MAX_SEQ_LENGTH
     optimizer = AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
 
     steps_per_epoch = math.ceil(len(train_pairs) / batch_size)
@@ -127,16 +141,16 @@ def finetune(model_name, train_pairs, val_pairs, texts, out_dir=None, epochs=DEF
         if row["val_loss"] < best_val:
             best_val, best_epoch = row["val_loss"], epoch
             best_state = copy.deepcopy(model.state_dict())
+            if out_dir:                            # checkpoint: the best epoch so far is always on disk
+                save_checkpoint(model, out_dir, model_name, history, best_epoch, len(train_pairs), len(val_pairs),
+                                lr, batch_size, seed, complete=False)
 
     model.load_state_dict(best_state)
     model.eval()
     log(f"  kept epoch {best_epoch} (lowest validation loss {best_val:.4f})")
     if out_dir:
-        out_dir = Path(out_dir)
-        model.save(str(out_dir))
-        (out_dir / "training_log.json").write_text(json.dumps(
-            {"base_model": model_name, "history": history, "kept_epoch": best_epoch, "n_train": len(train_pairs),
-             "n_val": len(val_pairs), "lr": lr, "batch_size": batch_size, "seed": seed}, indent=2))
+        save_checkpoint(model, out_dir, model_name, history, best_epoch, len(train_pairs), len(val_pairs),
+                        lr, batch_size, seed, complete=True)
     return model, history
 
 
@@ -168,6 +182,10 @@ def prepare_fold(held_out, pairs, docs, golden_cases, val_fraction=0.1, seed=DEF
 def run_fold(held_out, docs, pairs, golden_cases, **hyper):
     train, val, texts = prepare_fold(held_out, pairs, docs, golden_cases)
     out = fold_dir(held_out)
+    done = out / "training_log.json"
+    if done.exists() and json.loads(done.read_text()).get("complete"):
+        print(f"  fold already trained ({out.name}); skipping")
+        return out, json.loads(done.read_text())["history"]
     _, history = finetune(EMBED_MODEL, train, val, texts, out_dir=out, **hyper)
     cfg = {**DEFAULTS, **hyper}
     for h in history[1:]:
