@@ -192,7 +192,7 @@ def run_fold(held_out, docs, pairs, golden_cases, **hyper):
         log_results({"eval": "finetune", "note": f"leave-one-doc-out, held out {held_out}", "mode": "train",
                      "n": len(train), "embed_model": EMBED_MODEL, "epoch": h["epoch"],
                      "train_loss": h["train_loss"], "val_loss": h["val_loss"], "n_val": len(val),
-                     "lr": cfg["lr"], "batch_size": cfg["batch_size"]})
+                     "lr": str(cfg["lr"]), "batch_size": cfg["batch_size"]})
     return out, history
 
 
