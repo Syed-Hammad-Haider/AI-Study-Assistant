@@ -22,7 +22,7 @@ Owner: Syed Hammad Haider, 3rd year Computer Science student (FAST-NUCES Karachi
 ## Commands
 ```
 venv\Scripts\activate
-pytest -q                                   # must stay green (58 tests)
+pytest -q                                   # must stay green (81 tests, ~1 min; 1 slow test is skipped)
 python app.py                               # http://127.0.0.1:5000
 python -m evals.eval_retrieval --verbose --note "<what changed>"
 python -m evals.eval_answers --limit 10 --note "<what changed>"
@@ -48,6 +48,8 @@ python -m evals.eval_quiz --note "<what changed>"
 - Default retrieval mode is now `hybrid`: the reranker added ~780 ms per search with no gain beyond noise. Differences of 1-2 questions out of 45 are noise.
 - Not yet run: eval_answers and eval_quiz (these need a Groq key).
 - Old Groq key was exposed in git history, so it must be rotated at console.groq.com.
+
+- Embedding fine-tuning (leave-one-document-out, 752 LLM-written pairs, never golden questions; results.csv note "finetuned embeddings"): vector R@1 69%->80%, MRR 0.82->0.87; hybrid R@1 73%->78%, MRR 0.82->0.86. Small set, one seed: a promising small gain, not the default. Code in `train/`, `evals/eval_finetuned.py`, `evals/analyze.py`; weights in gitignored `models/`.
 
 ## Next steps
 1. Run eval_answers and eval_quiz and fill in the README (retrieval is done).

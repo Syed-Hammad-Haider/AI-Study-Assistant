@@ -38,8 +38,37 @@ All four modes come from one run (`results.csv`, note "final: all modes").
 - Vector search found a correct page in the top 5 for 45/45 questions; hybrid 43/45.
 - The cross-encoder reranker added ~780 ms per search (p50 783 ms vs 30 ms for hybrid) with no gain on this benchmark beyond noise: the same Recall@5 as hybrid, and the same Recall@1 as plain BM25. So hybrid is the default (`RETRIEVAL_MODE=hybrid`); the reranker stays available as `hybrid_rerank`.
 - 45 questions is a small set: differences of 1-2 questions are within noise.
+- Which questions and documents fail most, and which mode wins where: [docs/retrieval_comparison.md](docs/retrieval_comparison.md) (pandas analysis, `python -m evals.analyze`).
 
 **Answers** (`python -m evals.eval_answers`) and **quiz quality** (`python -m evals.eval_quiz`) report faithfulness, hallucination rate, page accuracy, correct refusals, malformed-output rate, grounded and unique-answer rate for quiz questions, page coverage, p50/p95 latency and cost per 1,000 questions. *Fill these in from your runs.* Every run is logged to `results.csv`.
+
+## Embedding fine-tuning
+I fine-tuned the app's embedding model (BAAI/bge-small-en-v1.5) with PyTorch to see if it retrieves better on the benchmark. All numbers below are from `results.csv` (note "finetuned embeddings").
+
+**Training data (no golden-set leakage).** For every benchmark chunk an LLM (Groq, gpt-oss-20b) wrote synthetic questions: 754 question-to-chunk pairs. A check in code compares them with all 49 golden questions (exact match and word overlap >= 0.8): 0 exact matches, 2 near-duplicates removed, so 752 pairs were used. The golden questions and their gold passages were never used for training.
+
+**Leave-one-document-out.** Gold pages cover 252 of the 258 chunks, so a single model trained on "the other chunks" would have seen almost every answer passage. Instead I trained 3 models, each on 2 documents, and evaluated it only on the questions about the 3rd document it never saw. All 45 questions are scored this way.
+
+| Held-out document | Train pairs | Validation pairs | Val loss, base to epoch 3 |
+|---|---|---|---|
+| Internetworking_IP | 414 | 48 | 0.84 to 0.24 |
+| TCP_Congestion_Control | 581 | 66 | 0.65 to 0.16 |
+| Transport_UDP_TCP | 356 | 39 | 0.61 to 0.18 |
+
+Setup: in-batch-negatives contrastive loss (cross-entropy over the question-vs-chunk similarity matrix, scale 20), AdamW, learning rate 2e-5, batch size 16, 3 epochs, split by chunk with seed 42. The epoch with the lowest validation loss was kept (epoch 3 in all three). Train and validation loss per epoch are in `results.csv` (eval = finetune). Training ran on a free Colab T4 GPU (`train/colab_finetune.ipynb`); code in `train/`.
+
+**Result on the 45 golden questions** (`python -m evals.eval_finetuned`):
+
+| Model | Mode | Recall@1 | Recall@3 | Recall@5 | MRR | p50 ms | p95 ms |
+|---|---|---|---|---|---|---|---|
+| base | vector | 69% | 91% | 100% | 0.82 | 79.3 | 140.7 |
+| fine-tuned | vector | 80% | 93% | 98% | 0.87 | 90.9 | 110.6 |
+| base | hybrid | 73% | 91% | 96% | 0.82 | 76.3 | 103.7 |
+| fine-tuned | hybrid | 78% | 91% | 98% | 0.86 | 70.0 | 103.3 |
+
+Question by question: vector improved on 7, got worse on 3, same on 35; hybrid improved on 5, worse on 2, same on 38.
+
+**Honest reading.** Fine-tuning moved the correct page up the ranking (Recall@1 +11 points for vector, +5 for hybrid; MRR +0.05 and +0.04), at no cost to the top-5 on balance: vector lost one question from the top 5 (q07), hybrid gained one (q40). But 45 questions is a small set, there is one training run per fold (one seed), and the training questions are LLM-written, so I treat this as a promising small gain, not a proven one. Latency differences are noise (same model size; the runs were on a busy laptop). The fine-tuned model is not the app default; the weights are not committed (`models/` is gitignored). To try it, point `EMBED_MODEL` at a local model folder.
 
 ## Screenshots
 | Ask with page citations | Quiz with score card |
@@ -77,6 +106,7 @@ If you used the old version, delete the old `study_assistant.db`, because the da
 | `study/retrieval.py` | BM25, Qdrant vector search, RRF fusion, cross-encoder reranker |
 | `study/llm.py` | Groq client from env, JSON mode + Pydantic validation + retry, token and cost tracking |
 | `study/features.py` | Cited Q&A, summary, flashcards, quiz |
+| `train/` | Synthetic question generation, leakage check, contrastive fine-tuning of the embedding model |
 | `evals/` | Benchmark PDFs, labelled questions, retrieval/answer/quiz evaluations |
 | `tests/` | Unit and end-to-end tests with fake models |
 
